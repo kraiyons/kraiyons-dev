@@ -1,6 +1,6 @@
 # kraiyons.dev
 
-Krai Alapide's personal website. Next.js (pages router), TypeScript and CSS Modules. All copy lives in `lib/content.ts`.
+Krai's personal website. Next.js (pages router), TypeScript and CSS Modules. All copy lives in `lib/content.ts`.
 
 Needs Node 22.18 or newer (tests run TypeScript directly).
 

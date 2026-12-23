@@ -66,7 +66,7 @@
       'head card'
       'intro card';
     column-gap: var(--space-l);
-    padding-top: var(--space-m);
+    padding-top: 0.75rem;
   }
 
   .headline {
@@ -77,6 +77,6 @@
 
   /* Keep the whole card on screen on short, wide displays. */
   .card {
-    --card-max: clamp(30rem, calc((100vh - 26rem) * 1.33), 42rem);
+    --card-max: clamp(30rem, calc((100vh - 29.5rem) * 1.33), 42rem);
   }
 }

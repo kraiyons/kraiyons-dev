@@ -12,6 +12,9 @@ function Plate() {
     <div className={styles.plate}>
       <p className={styles.who}>
         <span className={styles.name}>{name}</span>
+        <span className={styles.kana} lang="ja">
+          {player.kana}
+        </span>
         <span className={styles.position}>{player.position}</span>
       </p>
       <p className={styles.number}>

@@ -23,7 +23,12 @@ export interface SiteContent {
   meta: { title: string; description: string };
   nav: Link[];
   hero: { headline: string; sub: string; button: Link };
-  player: { position: string; number: string };
+  player: {
+    position: string;
+    number: string;
+    /** The name in katakana, lettered on the card's name plate. */
+    kana: string;
+  };
   cardBacks: CardBack[];
   about: { id: string; title: string; paragraphs: string[] };
   services: { id: string; title: string; intro: string; items: Service[] };
@@ -44,14 +49,14 @@ export interface SiteContent {
   };
 }
 
-const email = 'krai.alapide@gmail.com';
+const email = 'me@kraiyons.dev';
 const sub =
-  "I'm Krai, a software engineer in Singapore. These days I build agentic AI: systems that plan, act, check the result and try again.";
+  "I'm Krai (say “cray”), a software engineer in Singapore. These days I build agentic AI: systems that plan, act, check the result and try again.";
 
 export const site: SiteContent = {
-  name: 'Krai Alapide',
+  name: 'Krai',
   meta: {
-    title: 'Krai Alapide, software engineer in Singapore',
+    title: 'Krai, software engineer in Singapore',
     description: sub,
   },
   nav: [
@@ -66,7 +71,7 @@ export const site: SiteContent = {
     sub,
     button: { label: 'Email Krai', href: `mailto:${email}` },
   },
-  player: { position: 'Guard', number: '13' },
+  player: { position: 'Guard', number: '13', kana: 'クレイ' },
   cardBacks: [
     {
       id: 'about',

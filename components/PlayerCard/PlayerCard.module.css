@@ -105,20 +105,42 @@
 
 .who {
   display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    'name kana'
+    'position kana';
+  justify-content: start;
   align-content: center;
+  align-items: center;
+  column-gap: 4cqi;
   padding: 2cqi 3cqi;
   max-width: none;
 }
 
 .name {
+  grid-area: name;
   font-family: var(--font-display);
-  font-size: clamp(1.125rem, 6.4cqi, 2.75rem);
+  font-size: clamp(2.5rem, 14.5cqi, 6rem);
   font-weight: 900;
   font-stretch: 135%;
-  line-height: 1;
+  line-height: 0.95;
+}
+
+/* Lettered down the plate, as on a Japanese trading card. */
+.kana {
+  grid-area: kana;
+  color: var(--line);
+  font-family: 'Dela Gothic One', sans-serif;
+  font-size: clamp(1.0625rem, 5.2cqi, 2.125rem);
+  line-height: 1.02;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  -webkit-text-stroke: 0.22em var(--on-paint);
+  paint-order: stroke fill;
 }
 
 .position {
+  grid-area: position;
   font-weight: 700;
   font-size: clamp(0.9375rem, 3cqi, 1.25rem);
 }
@@ -217,10 +239,21 @@
 /* Beside the headline the left boundary is a sideline, meeting a baseline. */
 @media (min-width: 60rem) {
   .ground {
-    --ground-top: var(--space-m);
+    --ground-top: 0.75rem;
     --ground-left: calc(var(--space-l) / 2);
     border-top: 0;
     border-left: 5px solid var(--line);
+  }
+}
+
+/* Tighter here, so the controls and three agent notes fit a 900px screen. */
+@media (min-width: 60rem) {
+  .stage {
+    gap: 1.25rem;
+  }
+
+  .ground {
+    bottom: -0.625rem;
   }
 }
 

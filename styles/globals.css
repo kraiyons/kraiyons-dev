@@ -45,6 +45,18 @@
   --sky: #1a3e7d;
 }
 
+/*
+ * Dela Gothic One, only the slice of @fontsource/dela-gothic-one that holds the
+ * katakana on the card. The package's 400.css declares over a hundred slices.
+ */
+@font-face {
+  font-family: 'Dela Gothic One';
+  font-display: swap;
+  src: url('../node_modules/@fontsource/dela-gothic-one/files/dela-gothic-one-119-400-normal.woff2')
+    format('woff2');
+  unicode-range: U+30A4, U+30AF, U+30EC;
+}
+
 /* Reset */
 *,
 *::before,
