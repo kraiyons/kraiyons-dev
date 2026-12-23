@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent, ReactElement } from 'react';
+
+import { CourtEngine } from './engine.ts';
+import styles from './Court.module.css';
+
+export type CourtOptions = {
+  /** Called once per basket, after the ball has dropped through the net. */
+  onMake: () => void;
+  /** Cancels any agent run and ignores input, e.g. while the court is hidden. */
+  paused: boolean;
+};
+
+export type CourtParts = {
+  canvas: ReactElement;
+  controls: ReactElement;
+  notes: ReactElement;
+  /** Move the hoop and ready a new ball. */
+  reset: () => void;
+};
+
+type Note = { id: number; text: string };
+
+export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
+  const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const grabRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const makeRef = useRef(onMake);
+  const noteId = useRef(0);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [running, setRunning] = useState(false);
+  const [aim, setAim] = useState('');
+  const [engine, setEngine] = useState<CourtEngine | null>(null);
+
+  useEffect(() => {
+    makeRef.current = onMake;
+  }, [onMake]);
+
+  useEffect(() => {
+    // Built in an effect so the callbacks can read refs.
+    setEngine(
+      new CourtEngine({
+        note: (text) => {
+          const id = ++noteId.current;
+          setNotes((all) => [...all.slice(-2), { id, text }]);
+        },
+        clearNotes: () => setNotes([]),
+        agent: setRunning,
+        announce: setAim,
+        make: () => makeRef.current(),
+      }),
+    );
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const grab = grabRef.current;
+    if (!engine || !wrap || !canvas || !grab) return;
+    return engine.attach(wrap, canvas, grab);
+  }, [engine, wrap]);
+
+  useEffect(() => {
+    engine?.setPaused(paused);
+  }, [engine, paused]);
+
+  // Show only whole notes: when wrapped lines overflow, hide the oldest, never the newest.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const fit = () => {
+      const items = Array.from(list.children) as HTMLElement[];
+      for (const item of items) item.hidden = false;
+      for (const item of items.slice(0, -1)) {
+        if (list.scrollHeight <= list.clientHeight + 1) break;
+        item.hidden = true;
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [notes]);
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !engine?.pointerDown(event.pointerId, event.clientX, event.clientY)) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) =>
+    engine?.pointerMove(event.pointerId, event.clientX, event.clientY);
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => engine?.pointerUp(event.pointerId, false);
+  const onPointerCancel = (event: PointerEvent<HTMLDivElement>) => engine?.pointerUp(event.pointerId, true);
+  const onKeyDown = (event: KeyboardEvent<HTMLCanvasElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (engine?.key(event.key)) event.preventDefault();
+  };
+
+  const canvas = (
+    <div ref={setWrap} className={styles.court}>
+      <canvas
+        ref={canvasRef}
+        className={styles.canvas}
+        tabIndex={paused ? -1 : 0}
+        role="application"
+        aria-label="Basketball court. Up and down arrows set the angle, left and right set the power, space shoots."
+        onKeyDown={onKeyDown}
+        onBlur={() => engine?.blur()}
+      />
+      <div
+        ref={grabRef}
+        className={styles.grab}
+        aria-hidden="true"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onLostPointerCapture={onPointerCancel}
+      />
+      <span className={styles.hidden} aria-live="polite">
+        {aim}
+      </span>
+    </div>
+  );
+
+  const controls = (
+    <div className={styles.controls}>
+      <button type="button" className={styles.button} disabled={paused} onClick={() => engine?.toggleAgent()}>
+        {running ? 'Take the ball back' : 'Let the agent shoot'}
+      </button>
+      <p className={styles.hint}>Drag the ball back and let go. Or use the arrow keys and space.</p>
+    </div>
+  );
+
+  const notesElement = (
+    <div className={styles.notes}>
+      <p className={styles.how}>
+        The agent is a small feedback loop running in your browser: shoot, measure the miss, adjust.
+      </p>
+      <ul ref={listRef} className={styles.list} aria-live="polite" aria-label="What happened with each shot">
+        {notes.map((note) => (
+          <li key={note.id}>{note.text}</li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  return { canvas, controls, notes: notesElement, reset: () => engine?.reset() };
+}

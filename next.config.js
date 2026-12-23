@@ -1,4 +1,9 @@
 /** @type {import('next').NextConfig} */
-module.exports = {
+const nextConfig = {
   reactStrictMode: true,
-}
+  async redirects() {
+    return [{ source: '/projects', destination: '/#work', permanent: true }];
+  },
+};
+
+export default nextConfig;

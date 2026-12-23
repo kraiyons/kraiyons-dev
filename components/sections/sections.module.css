@@ -1,0 +1,182 @@
+.section {
+  position: relative;
+  padding: var(--space-xl) 0;
+  margin-inline: var(--page-pad);
+  scroll-margin-top: var(--space-s);
+}
+
+/* Each section ends on a baseline. */
+.section + .section {
+  border-top: var(--rule) solid var(--ink);
+}
+
+.about,
+.services,
+.work,
+.next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-m);
+  align-content: start;
+}
+
+.prose {
+  display: grid;
+  gap: var(--space-s);
+}
+
+.work {
+  container-type: inline-size;
+}
+
+.lead {
+  max-width: 32ch;
+  font-size: var(--text-l);
+  line-height: 1.4;
+}
+
+.circle,
+.arc {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: var(--rule);
+  pointer-events: none;
+}
+
+.circle path,
+.arc path {
+  vector-effect: non-scaling-stroke;
+}
+
+.circle {
+  position: absolute;
+  top: 0;
+  right: 8%;
+  width: clamp(6rem, 16vw, 13rem);
+}
+
+/* Only shown where it clears the words. */
+.arc {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(17rem, 18vw);
+}
+
+@media (min-width: 75rem) {
+  .arc {
+    display: block;
+  }
+}
+
+.list {
+  border-top: 1px solid var(--quiet);
+}
+
+.list li {
+  display: grid;
+  gap: var(--space-xs) var(--space-m);
+  padding-block: var(--space-m);
+  border-bottom: 1px solid var(--quiet);
+}
+
+.list li p {
+  color: var(--quiet);
+}
+
+.project {
+  max-width: none;
+  font-family: var(--font-display);
+  font-size: min(7rem, 8cqi);
+  font-weight: 900;
+  font-stretch: 135%;
+  line-height: 1.1;
+}
+
+.project a {
+  text-decoration-color: var(--paint);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.14em;
+}
+
+.project a:hover {
+  text-decoration-color: currentColor;
+}
+
+.more {
+  color: var(--quiet);
+}
+
+.goals {
+  position: relative;
+  display: grid;
+  gap: var(--space-s);
+  font-family: var(--font-display);
+  font-size: var(--text-l);
+  font-weight: 700;
+  font-stretch: 120%;
+  line-height: 1.2;
+}
+
+.contact {
+  --focus: var(--line);
+  display: grid;
+  justify-items: start;
+  gap: var(--space-m);
+  padding: var(--space-xl) var(--page-pad);
+  background: var(--court);
+  color: var(--line);
+  border-top: 6px solid var(--line);
+  scroll-margin-top: var(--space-s);
+}
+
+.contact h2 {
+  max-width: 22ch;
+  font-size: var(--text-2xl);
+}
+
+.contact p {
+  font-size: var(--text-l);
+}
+
+.email {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.linkedin {
+  padding-block: 0.5rem;
+  font-weight: 700;
+}
+
+@media (min-width: 60rem) {
+  .about,
+  .services,
+  .next {
+    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+    column-gap: var(--space-l);
+  }
+
+  .prose {
+    font-size: var(--text-l);
+    line-height: 1.5;
+  }
+
+  .prose p {
+    max-width: 52ch;
+  }
+
+  .services .lead,
+  .list {
+    grid-column: 2;
+  }
+
+  .services h2 {
+    grid-row: 1 / span 2;
+  }
+
+  .list li {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}

@@ -33,4 +33,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# typescript
+*.tsbuildinfo
+
 .env
+# written by next dev / browser tooling
+/AGENTS.md
+.playwright-mcp/

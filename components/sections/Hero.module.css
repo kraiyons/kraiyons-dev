@@ -1,0 +1,82 @@
+.hero {
+  --focus: var(--line);
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'head'
+    'card'
+    'intro';
+  gap: var(--space-m);
+  overflow: hidden;
+  padding: var(--space-s) var(--page-pad) var(--space-xl);
+  background: var(--court);
+  color: var(--line);
+}
+
+.headline {
+  grid-area: head;
+}
+
+.card {
+  grid-area: card;
+  container-type: inline-size;
+  min-width: 0;
+}
+
+/* The key at an angle, as if the card was dropped on it: the free-throw circle
+   shows past the top corner. */
+.lines {
+  position: absolute;
+  top: 12%;
+  left: 82%;
+  width: 190%;
+  max-width: none;
+  translate: -50% -50%;
+  rotate: 24deg;
+  overflow: visible;
+}
+
+.intro {
+  grid-area: intro;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-m);
+}
+
+.intro p {
+  max-width: 34ch;
+  font-size: var(--text-l);
+  line-height: 1.45;
+}
+
+@media (max-width: 30rem) {
+  .headline {
+    font-size: 1.875rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .hero {
+    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'head card'
+      'intro card';
+    column-gap: var(--space-l);
+    padding-top: var(--space-m);
+  }
+
+  .headline {
+    align-self: end;
+    padding-top: var(--space-xl);
+    font-size: clamp(2.25rem, 3.5vw, 3.75rem);
+  }
+
+  /* Keep the whole card on screen on short, wide displays. */
+  .card {
+    --card-max: clamp(30rem, calc((100vh - 26rem) * 1.33), 42rem);
+  }
+}
