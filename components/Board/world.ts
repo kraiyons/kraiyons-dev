@@ -9,7 +9,7 @@ import {
 import type { IUniform, PerspectiveCamera } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import { FIELD, eyeFor, project, rotation, unproject } from '../../lib/board/camera';
+import { eyeFor, project, rotation, unproject } from '../../lib/board/camera';
 import type { Lens, View } from '../../lib/board/camera';
 import { along, join, outline, raise } from '../../lib/board/geometry';
 import type { Mesh as Drawing } from '../../lib/board/geometry';
@@ -37,6 +37,8 @@ export type Layout = {
   shape: Shape;
   width: number;
   height: number;
+  /** How far the canvas runs on above and below the screen. */
+  spare: number;
   page: number;
   boxes: Box[];
   edges: [firstCourtEnds: number, lastCourtStarts: number];
@@ -226,9 +228,11 @@ export class World {
     };
     const eye = eyeFor(layout.height);
     const lens: Lens = { view, pivot: [layout.width / 2, scroll + layout.height / 2], eye };
-    if (camera.position.z !== eye || camera.aspect !== layout.width / layout.height) {
-      camera.fov = FIELD;
-      camera.aspect = layout.width / layout.height;
+    const full = layout.height + layout.spare * 2;
+    if (camera.position.z !== eye || camera.aspect !== layout.width / full) {
+      // The same eye, seeing more above and below when the canvas is longer than the screen.
+      camera.fov = (Math.atan(full / 2 / eye) * 2) / RAD;
+      camera.aspect = layout.width / full;
       camera.position.set(0, 0, eye);
       camera.near = eye * 0.15;
       camera.far = eye * 5;
@@ -465,12 +469,15 @@ export class World {
   /** Which ground and which words are where on the screen now. */
   private words(layout: Layout, scroll: number, dpr: number): void {
     const { uEdge, uScreen, uCalm } = this.shared;
-    uEdge.value.set(layout.edges[0] - scroll, layout.edges[1] - scroll);
-    uScreen.value.set(layout.height, dpr);
-    const seen = layout.calm.filter((c) => c.y + c.h > scroll - 20 && c.y < scroll + layout.height + 20).slice(0, CALM);
+    // From the top of the canvas.
+    const top = scroll - layout.spare;
+    const full = layout.height + layout.spare * 2;
+    uEdge.value.set(layout.edges[0] - top, layout.edges[1] - top);
+    uScreen.value.set(full, dpr);
+    const seen = layout.calm.filter((c) => c.y + c.h > top - 20 && c.y < top + full + 20).slice(0, CALM);
     (uCalm.value as Vector4[]).forEach((v, k) => {
       const c = seen[k];
-      if (c) v.set(c.x, c.y - scroll, c.x + c.w, c.y + c.h - scroll);
+      if (c) v.set(c.x, c.y - top, c.x + c.w, c.y + c.h - top);
       else v.set(-9e4, -9e4, -9e4, -9e4);
     });
   }

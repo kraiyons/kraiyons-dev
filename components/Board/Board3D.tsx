@@ -11,6 +11,9 @@ import styles from './Board.module.css';
 
 const ORDER: SceneId[] = ['hero', 'about', 'services', 'work', 'next', 'contact'];
 const WIDE = '(min-width: 60rem)';
+/** As in Board.module.css: here the canvas rides on the page, a quarter screen longer each way. */
+const TOUCH = '(hover: none) and (pointer: coarse)';
+const SPARE = 0.25;
 
 // Fiber still makes a THREE.Clock, which three now warns about on every load.
 setConsoleFunction((type, message, ...rest) => {
@@ -27,6 +30,8 @@ type Input = {
   runs: Map<string, number>;
   dpr: number;
   height: number;
+  /** On touch screens: the box to move along with the page. */
+  ride: { el: HTMLElement; spare: number } | null;
   shown: boolean;
 };
 
@@ -43,7 +48,7 @@ export default function Board3D({ onLost }: { onLost: () => void }) {
 
     const world = new World();
     const input: Input = {
-      scroll: window.scrollY, at: window.scrollY, pointer: null, look: { x: 0, y: 0, on: 0 }, runs: new Map(), dpr: 1, height: 1, shown: false,
+      scroll: window.scrollY, at: window.scrollY, pointer: null, look: { x: 0, y: 0, on: 0 }, runs: new Map(), dpr: 1, height: 1, ride: null, shown: false,
     };
     const camera = new PerspectiveCamera();
     const root: ReconcilerRoot<HTMLCanvasElement> = createRoot(canvas);
@@ -55,16 +60,20 @@ export default function Board3D({ onLost }: { onLost: () => void }) {
 
     const measure = () => {
       const width = el.clientWidth;
-      const height = el.clientHeight;
-      const layout = measurePage(width, height);
+      const full = el.clientHeight;
+      const riding = window.matchMedia(TOUCH).matches;
+      const height = riding ? full / (1 + 2 * SPARE) : full;
+      const layout = measurePage(width, height, (full - height) / 2);
       if (!layout) return;
       input.height = height;
+      input.ride = riding ? { el, spare: layout.spare } : null;
+      if (!riding) el.style.transform = '';
       // Phones have many small pixels and small batteries.
       input.dpr = Math.min(window.devicePixelRatio || 1, layout.shape === 'wide' ? 1.75 : 1.5);
       world.measure(layout);
       if (state) {
         state.setDpr(input.dpr);
-        state.setSize(width, height);
+        state.setSize(width, full);
       }
       draw();
     };
@@ -182,6 +191,10 @@ function step(world: World, input: Input, state: RootState, delta: number): void
     moving = true;
   }
 
+  // Touch scrolling does not wait for us. Fixed to the glass, a late frame would slip
+  // against the words; placed on the page, it is carried along until the next one.
+  if (input.ride) input.ride.el.style.transform = `translate3d(0, ${input.scroll - input.ride.spare}px, 0)`;
+
   const settling = world.update(state.camera as PerspectiveCamera, input.scroll, input.at, look, pointer, input.runs, state.viewport.dpr, dt);
   const dot = document.querySelector('[data-dot]');
   if (dot && dot.hasAttribute('data-home') !== world.home) dot.toggleAttribute('data-home', world.home);
@@ -194,7 +207,7 @@ function step(world: World, input: Input, state: RootState, delta: number): void
   }
 }
 
-function measurePage(width: number, height: number): Layout | null {
+function measurePage(width: number, height: number, spare: number): Layout | null {
   const shape: Shape = window.matchMedia(WIDE).matches ? 'wide' : 'narrow';
   const y = window.scrollY;
   const rect = (el: Element) => {
@@ -224,6 +237,7 @@ function measurePage(width: number, height: number): Layout | null {
     shape,
     width,
     height,
+    spare,
     page: document.documentElement.scrollHeight + (height - window.innerHeight),
     boxes: boxes as Layout['boxes'],
     edges: [rect(hero).y + rect(hero).h, rect(contact).y],
