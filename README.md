@@ -7,12 +7,17 @@ Needs Node 22.18 or newer (tests run TypeScript directly).
 ```bash
 yarn          # install
 yarn dev      # local server on http://localhost:3000
-yarn build    # production build
+yarn build    # production build, as static files in out/
+yarn start    # serve out/ the way Cloudflare Pages does
 yarn lint     # ESLint
 yarn test     # node:test, files matching lib/**/*.test.ts
 ```
 
 Set `NEXT_PUBLIC_GA_ID` to enable Google Analytics. Without it no analytics scripts are loaded.
+
+## Hosting
+
+The site is plain static files. On Cloudflare Pages use build command `yarn build` and output directory `out`; the Node version comes from `.nvmrc`. Redirects and cache headers for Cloudflare are in `public/_redirects` and `public/_headers`. `vercel.json` keeps the same redirect working on Vercel.
 
 ## The board
 
