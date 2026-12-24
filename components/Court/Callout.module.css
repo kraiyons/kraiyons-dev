@@ -1,0 +1,735 @@
+/*
+ * Impact lettering. Everything here plays once and stops; there are no loops.
+ * Motion is all in the "no-preference" block, so without it the lettering just stands there.
+ */
+.callout {
+  --navy: #10203d;
+  --white: #f7faff;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.callout g {
+  transform-box: view-box;
+}
+
+.callout text {
+  font-family: var(--font-display);
+  font-size: 100px;
+  font-weight: 900;
+  font-kerning: none;
+  text-anchor: middle;
+}
+
+.white {
+  --letter: var(--white);
+  --slab: var(--paint);
+}
+
+.orange {
+  --letter: var(--paint);
+  --slab: var(--white);
+}
+
+/* Four passes: a thrown slab with its own outline, then the outline, then the face. */
+.cast,
+.slab,
+.edge {
+  stroke-linejoin: round;
+  stroke: var(--navy);
+  fill: var(--navy);
+}
+
+.cast {
+  stroke-width: calc(23px * var(--weight));
+}
+
+.slab {
+  stroke-width: calc(11px * var(--weight));
+  stroke: var(--slab);
+  fill: var(--slab);
+}
+
+.edge {
+  stroke-width: calc(12px * var(--weight));
+}
+
+.face {
+  fill: var(--letter);
+}
+
+.kana text {
+  font-family: 'Dela Gothic One', sans-serif;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.kanaEdge {
+  fill: var(--navy);
+  stroke: var(--navy);
+  stroke-width: 13px;
+  stroke-linejoin: round;
+}
+
+.kanaFace {
+  fill: var(--slab);
+}
+
+.kana.white {
+  --slab: var(--white);
+}
+
+/* What stands behind the words. */
+.focus,
+.streaks,
+.rising {
+  fill: var(--ink);
+}
+
+.rising {
+  opacity: 0.9;
+}
+
+.star,
+.starInk,
+.starWhite,
+.beam,
+.board,
+.square {
+  stroke: var(--navy);
+  stroke-width: 6px;
+  stroke-linejoin: miter;
+}
+
+.star,
+.beam {
+  fill: var(--paint);
+}
+
+.starInk {
+  fill: var(--navy);
+  stroke: var(--white);
+}
+
+.starWhite,
+.board {
+  fill: var(--white);
+}
+
+.board {
+  stroke-width: 9px;
+}
+
+.square {
+  fill: none;
+  stroke: var(--paint);
+  stroke-width: 11px;
+}
+
+.mesh,
+.meshEdge,
+.wind,
+.windEdge,
+.rim,
+.rimEdge {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mesh {
+  stroke: var(--white);
+  stroke-width: 6px;
+}
+
+.meshEdge {
+  stroke: var(--navy);
+  stroke-width: 12px;
+}
+
+.wind {
+  stroke: var(--white);
+  stroke-width: 9px;
+}
+
+.windEdge {
+  stroke: var(--navy);
+  stroke-width: 17px;
+}
+
+.rim {
+  stroke: var(--paint);
+  stroke-width: 15px;
+}
+
+.rimEdge {
+  stroke: var(--navy);
+  stroke-width: 25px;
+}
+
+.bricks rect {
+  fill: var(--paint);
+  stroke: var(--navy);
+  stroke-width: 6px;
+}
+
+.fire {
+  fill: var(--paint);
+  stroke: var(--navy);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.core {
+  fill: var(--white);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .words,
+  .row,
+  .back {
+    transform-origin: 300px 350px;
+  }
+
+  .letter,
+  .sound,
+  .lick {
+    transform-box: fill-box !important;
+    transform-origin: 50% 50%;
+  }
+
+  .lick {
+    transform-origin: 50% 100%;
+  }
+
+  /* Shared: a short shake as it lands, then a push out. */
+  .shake {
+    animation: shake 0.3s linear 0.2s both;
+  }
+
+  .sound {
+    animation: pop 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) calc(0.2s + var(--i) * 0.07s) backwards;
+  }
+
+  .back {
+    animation: spread 0.24s cubic-bezier(0.1, 0.8, 0.2, 1) backwards;
+  }
+
+  .leaving {
+    transform-origin: 50% 78%;
+    animation: punch-out 0.16s cubic-bezier(0.6, 0, 1, 0.6) forwards;
+  }
+
+  /* Grown from their top edge, so even the first big frame stays below the hoop. */
+  .slam .row,
+  .heat .row {
+    transform-origin: 300px 235px;
+    animation: slam 0.32s cubic-bezier(0.3, 0, 0.3, 1) calc(var(--row) * 0.1s) backwards;
+  }
+
+  .slam .words,
+  .stamp .words {
+    animation: press 1.2s linear 0.3s backwards;
+  }
+
+  .stamp .words {
+    animation: stamp 0.26s cubic-bezier(0.4, 0, 0.3, 1) 0.06s backwards;
+  }
+
+  .stamp .back {
+    animation: board-hit 0.5s ease-out backwards;
+  }
+
+  .rise .row {
+    transform-origin: 250px 450px;
+    animation: rise 0.42s cubic-bezier(0.15, 0.8, 0.3, 1) calc(var(--row) * 0.07s) backwards;
+  }
+
+  .rise .words {
+    transform-origin: 250px 450px;
+    animation: stretch 1.1s ease-in 0.4s both;
+  }
+
+  .rise .back {
+    transform-origin: 300px 480px;
+    animation: shoot-up 0.4s cubic-bezier(0.1, 0.8, 0.2, 1) backwards;
+  }
+
+  .rise .shake,
+  .heat .shake {
+    animation-delay: 0.3s;
+  }
+
+  .rise.leaving {
+    transform-origin: 50% 100%;
+    animation-name: launch-out;
+  }
+
+  .laser .words {
+    animation: beam-in 0.24s cubic-bezier(0.1, 0.7, 0.3, 1) backwards;
+  }
+
+  .laser .back {
+    transform-origin: -60px 300px;
+    animation: beam 0.14s linear backwards;
+  }
+
+  .laser .streaks {
+    animation: stream 1.1s linear both;
+  }
+
+  .laser .sound {
+    animation-duration: 0.18s;
+    animation-delay: calc(0.12s + var(--i) * 0.04s);
+  }
+
+  .laser.leaving {
+    animation-name: beam-out;
+  }
+
+  .swish .letter {
+    animation: swish 0.3s cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--i) * 0.018s) backwards;
+  }
+
+  .swish .back {
+    transform-origin: 290px 220px;
+    animation: net-snap 0.8s ease-out backwards;
+  }
+
+  .swish.leaving {
+    animation-name: drop-out;
+  }
+
+  .roll .letter {
+    animation: roll 0.46s cubic-bezier(0.2, 0.7, 0.35, 1) calc(var(--i) * 0.022s) backwards;
+  }
+
+  .roll .shake,
+  .float .shake {
+    animation: none;
+  }
+
+  .roll .sound {
+    animation: roll 0.4s cubic-bezier(0.2, 0.7, 0.35, 1) calc(0.3s + var(--i) * 0.08s) backwards;
+  }
+
+  .roll.leaving {
+    animation-name: roll-out;
+  }
+
+  .inout .first {
+    animation: fall-in 0.26s cubic-bezier(0.4, 0, 0.4, 1) backwards;
+  }
+
+  .inout .second {
+    transform-origin: 300px 400px;
+    animation: pop-out 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) 0.26s backwards;
+  }
+
+  .inout .back {
+    transform-origin: 384px 352px;
+    animation-delay: 0.26s;
+  }
+
+  .inout .shake {
+    animation-delay: 0.36s;
+  }
+
+  .inout .sound {
+    animation-delay: calc(0.36s + var(--i) * 0.07s);
+  }
+
+  .drop .letter {
+    transform-origin: 50% 100%;
+    animation: thud 0.34s cubic-bezier(0.5, 0, 0.6, 1) calc(var(--i) * 0.035s) backwards;
+  }
+
+  .drop .back {
+    animation-delay: 0.14s;
+  }
+
+  .drop.leaving,
+  .float.leaving {
+    animation-name: drop-out;
+  }
+
+  .float .letter {
+    animation: waft 0.5s cubic-bezier(0.2, 0.6, 0.3, 1) calc(var(--i) * 0.045s) backwards;
+  }
+
+  .float .words {
+    animation: sag 1.1s ease-in-out both;
+  }
+
+  .float .back {
+    animation: beam-in 0.4s cubic-bezier(0.1, 0.7, 0.3, 1) backwards;
+  }
+
+  .clash .first {
+    animation: from-left 0.3s cubic-bezier(0.5, 0, 0.4, 1) backwards;
+  }
+
+  .clash .second {
+    animation: from-right 0.3s cubic-bezier(0.5, 0, 0.4, 1) backwards;
+  }
+
+  .clash .back {
+    animation-delay: 0.17s;
+  }
+
+  .heat .back {
+    animation: none;
+  }
+
+  .heat .lick {
+    animation:
+      ignite 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--i) * 0.025s) backwards,
+      lick 0.19s ease-in-out calc(0.3s + var(--i) * 0.025s) 6 alternate;
+  }
+
+  .heat .letter {
+    animation: shimmer 0.24s ease-in-out calc(0.4s + var(--i) * 0.03s) 4 alternate;
+  }
+
+  .heat.leaving {
+    transform-origin: 50% 100%;
+    animation-name: launch-out;
+  }
+
+  /* The menacing ones keep trembling. */
+  .rise .sound,
+  .heat .sound {
+    animation:
+      pop 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) calc(0.24s + var(--i) * 0.09s) backwards,
+      tremble 0.12s linear calc(0.55s + var(--i) * 0.03s) 6 alternate;
+  }
+}
+
+/* The passes overlap, so letters snap in: a fade would show them through each other. */
+@keyframes slam {
+  0% {
+    opacity: 0;
+    transform: scale(2.3) rotate(7deg);
+  }
+  1% {
+    opacity: 1;
+  }
+  62% {
+    transform: scale(0.9) rotate(-1.5deg);
+  }
+  82% {
+    transform: scale(1.05) rotate(0.5deg);
+  }
+}
+
+@keyframes press {
+  to {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+  1% {
+    opacity: 1;
+  }
+  65% {
+    transform: scale(0.93);
+  }
+}
+
+@keyframes board-hit {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(0.95) rotate(1.8deg);
+  }
+  70% {
+    transform: scale(1.01) rotate(-1deg);
+  }
+}
+
+@keyframes rise {
+  0% {
+    transform: translateY(520px) scaleY(0.4);
+  }
+  58% {
+    transform: translateY(0) scaleY(1.09);
+  }
+  78% {
+    transform: scaleY(0.96);
+  }
+}
+
+@keyframes stretch {
+  to {
+    transform: scaleY(1.05);
+  }
+}
+
+@keyframes shoot-up {
+  0% {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes launch-out {
+  to {
+    opacity: 0;
+    transform: translateY(-45%) scale(0.86, 1.6);
+  }
+}
+
+@keyframes beam {
+  0% {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes beam-in {
+  0% {
+    transform: translateX(-720px) scaleX(1.5);
+  }
+  70% {
+    transform: translateX(22px) scaleX(1.04);
+  }
+}
+
+@keyframes stream {
+  0% {
+    transform: translateX(-40px);
+  }
+  100% {
+    transform: translateX(40px);
+  }
+}
+
+@keyframes beam-out {
+  to {
+    transform: translateX(120%) scaleX(1.5);
+  }
+}
+
+@keyframes swish {
+  0% {
+    opacity: 0;
+    transform: translateY(-190px) scaleY(1.7);
+  }
+  1% {
+    opacity: 1;
+  }
+  65% {
+    transform: translateY(12px) scaleY(0.86);
+  }
+}
+
+@keyframes net-snap {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  16% {
+    opacity: 1;
+  }
+  32% {
+    transform: scaleY(1.16) skewX(3deg);
+  }
+  58% {
+    transform: scaleY(0.95) skewX(-2deg);
+  }
+  80% {
+    transform: scaleY(1.02) skewX(1deg);
+  }
+}
+
+@keyframes drop-out {
+  to {
+    opacity: 0;
+    transform: translateY(38%) scaleY(1.15);
+  }
+}
+
+@keyframes roll {
+  0% {
+    transform: translateX(-620px) rotate(-560deg);
+  }
+  80% {
+    transform: translateX(10px) rotate(14deg);
+  }
+}
+
+@keyframes roll-out {
+  to {
+    transform: translateX(110%) rotate(9deg);
+  }
+}
+
+@keyframes fall-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-210px);
+  }
+  1% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(14px);
+  }
+}
+
+@keyframes pop-out {
+  0% {
+    opacity: 0;
+    transform: translate(-130px, -70px) scale(0.2) rotate(-26deg);
+  }
+  1% {
+    opacity: 1;
+  }
+  60% {
+    transform: translate(14px, 0) scale(1.16) rotate(5deg);
+  }
+}
+
+@keyframes thud {
+  0% {
+    transform: translateY(-460px);
+  }
+  58% {
+    transform: translateY(0) scale(1.14, 0.72);
+  }
+  78% {
+    transform: translateY(-16px) scale(0.98, 1.05);
+  }
+}
+
+@keyframes waft {
+  0% {
+    opacity: 0;
+    transform: translate(-150px, -70px) rotate(-38deg);
+  }
+  1% {
+    opacity: 1;
+  }
+}
+
+@keyframes sag {
+  0% {
+    transform: translateY(-14px) rotate(-2deg);
+  }
+  100% {
+    transform: translateY(12px) rotate(2deg);
+  }
+}
+
+@keyframes from-left {
+  0% {
+    transform: translateX(-620px);
+  }
+  60% {
+    transform: translateX(34px) scaleX(0.92);
+  }
+}
+
+@keyframes from-right {
+  0% {
+    transform: translateX(620px);
+  }
+  60% {
+    transform: translateX(-34px) scaleX(0.92);
+  }
+}
+
+@keyframes ignite {
+  0% {
+    transform: scaleY(0);
+  }
+  70% {
+    transform: scaleY(1.18);
+  }
+}
+
+@keyframes lick {
+  to {
+    transform: scale(1.06, 0.88) skewX(7deg);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateY(-4px) scaleY(1.05);
+  }
+}
+
+@keyframes spread {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-24deg);
+  }
+  1% {
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.3) rotate(5deg);
+  }
+}
+
+@keyframes tremble {
+  0% {
+    transform: translate(-2px, 1px);
+  }
+  100% {
+    transform: translate(2px, -2px);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: translate(calc(var(--power) * -2.6px), calc(var(--power) * 2.2px));
+  }
+  38% {
+    transform: translate(calc(var(--power) * 2.2px), calc(var(--power) * -1.8px));
+  }
+  58% {
+    transform: translate(calc(var(--power) * -1.4px), calc(var(--power) * -1.2px));
+  }
+  78% {
+    transform: translate(calc(var(--power) * 0.8px), calc(var(--power) * 0.8px));
+  }
+}
+
+@keyframes punch-out {
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}

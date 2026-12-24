@@ -1,0 +1,174 @@
+/*
+ * Layers, from the back: painted grounds (0), the drawing (1), words (2). They
+ * share the stacking context that pages/index.tsx sets up.
+ */
+.stage {
+  position: absolute;
+  z-index: 1;
+  overflow: visible;
+  max-width: none;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+/* The WebGL board has drawn its first frame over this one. */
+:global(html[data-board='live']) .stage {
+  opacity: 0;
+  transition-delay: 0.2s;
+}
+
+.canvas {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.canvas canvas {
+  width: 100%;
+  height: 100%;
+}
+
+:global(html[data-board='live']) .canvas {
+  opacity: 1;
+}
+
+.wide {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  .wide {
+    display: block;
+  }
+
+  .narrow {
+    display: none;
+  }
+}
+
+.stage :global(.lines) {
+  fill: var(--lines);
+}
+
+.stage :global(.route.ink),
+.stage :global(.mark.ink) {
+  fill: var(--mark);
+}
+
+.stage :global(.route.paint),
+.stage :global(.mark.paint) {
+  fill: var(--mark-2);
+}
+
+.stage :global(.ink .side) {
+  fill: var(--mark-side);
+}
+
+.stage :global(.paint .side) {
+  fill: var(--mark-2-side);
+}
+
+.stage :global(.shadow) {
+  opacity: 0.3;
+  fill: none;
+  stroke: var(--shadow);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: blur(6px);
+}
+
+.stage :global(.shadow ellipse) {
+  fill: var(--shadow);
+  stroke: none;
+}
+
+.stage :global(.ball) {
+  fill: none;
+  stroke: #10203d;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.stage :global(.skin) {
+  fill: #f2792b;
+  stroke: none;
+}
+
+.stage :global(.shine) {
+  stroke: #ffc08f;
+  stroke-width: 1.8;
+}
+
+.stage :global(.hoop) {
+  fill: none;
+  stroke: var(--mark);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stage :global(.glass) {
+  fill: var(--stock);
+  fill-opacity: 0.72;
+}
+
+.stage :global(.pole) {
+  stroke: var(--lines);
+}
+
+.stage :global(.net) {
+  stroke: var(--quiet);
+}
+
+.stage :global(.rim),
+.stage :global(.target) {
+  stroke: var(--mark-2);
+}
+
+.board {
+  position: relative;
+  overflow: clip;
+}
+
+.board::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: var(--stock);
+}
+
+.ghosts {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+
+.ghosts :global(.old) {
+  fill: var(--ink);
+  opacity: 0.05;
+}
+
+.ghosts :global(.wipe) {
+  stroke: var(--ink);
+  stroke-width: 64;
+  stroke-linecap: square;
+  stroke-linejoin: round;
+  opacity: 0.014;
+}
+
+.ghosts :global(.streak) {
+  stroke: var(--ink);
+  stroke-width: 70;
+  stroke-dasharray: 260 90 420 40;
+  opacity: 0.012;
+}

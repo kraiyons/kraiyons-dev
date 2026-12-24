@@ -4,41 +4,42 @@ import Script from 'next/script';
 import { useRouter } from 'next/router';
 import type { AppProps } from 'next/app';
 
-import * as gtag from '../lib/gtag';
+import '@fontsource-variable/anybody/wdth.css';
+import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource/covered-by-your-grace/latin-400.css';
 import '../styles/globals.css';
+import * as gtag from '../lib/gtag';
 
 const App = ({ Component, pageProps }: AppProps) => {
   const router = useRouter();
   useEffect(() => {
-    const handleRouteChange = (url: string) => {
-      gtag.pageview(url);
-    };
-    router.events.on('routeChangeComplete', handleRouteChange);
+    if (!gtag.GA_TRACKING_ID) return;
+    router.events.on('routeChangeComplete', gtag.pageview);
     return () => {
-      router.events.off('routeChangeComplete', handleRouteChange);
+      router.events.off('routeChangeComplete', gtag.pageview);
     };
   }, [router.events]);
 
   return (
     <>
-      {/* Global Site Tag (gtag.js) - Google Analytics */}
-      <Script
-        strategy='afterInteractive'
-        src={`https://www.googletagmanager.com/gtag/js?id=${gtag.GA_TRACKING_ID}`}
-      />
-      <Script
-        strategy='afterInteractive'
-        dangerouslySetInnerHTML={{
-          __html: `
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '${gtag.GA_TRACKING_ID}', {
-              page_path: window.location.pathname,
-            });
-          `,
-        }}
-      />
+      {gtag.GA_TRACKING_ID && (
+        <>
+          <Script
+            strategy="afterInteractive"
+            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gtag.GA_TRACKING_ID)}`}
+          />
+          <Script id="gtag-init" strategy="afterInteractive">
+            {`
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', ${JSON.stringify(gtag.GA_TRACKING_ID)}, {
+                page_path: window.location.pathname,
+              });
+            `}
+          </Script>
+        </>
+      )}
       <Component {...pageProps} />
     </>
   );

@@ -1,0 +1,109 @@
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'head'
+    'card'
+    'intro';
+  gap: var(--space-m);
+  /* The paint runs up behind the header, and shadows and lines stop at its edge. */
+  overflow: clip;
+  margin-top: calc(-1 * var(--header));
+  padding: calc(var(--header) + var(--space-s)) var(--page-pad) var(--space-xl);
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: var(--court);
+  border-bottom: 11px solid var(--line);
+}
+
+.headline,
+.intro {
+  position: relative;
+  z-index: 2;
+}
+
+.headline {
+  grid-area: head;
+}
+
+.card {
+  grid-area: card;
+  position: relative;
+  min-width: 0;
+  /* Room for the players peeking over the card. */
+  margin-top: calc(20vw - 2rem);
+}
+
+.card > :last-child {
+  position: relative;
+  z-index: 2;
+}
+
+.stage {
+  top: -15.4vw;
+  left: calc(-1 * var(--page-pad));
+  width: calc(100% + 2 * var(--page-pad));
+}
+
+.intro {
+  grid-area: intro;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-m);
+}
+
+.intro p {
+  max-width: 34ch;
+  font-size: var(--text-l);
+  line-height: 1.45;
+}
+
+@media (max-width: 30rem) {
+  .headline {
+    font-size: 1.875rem;
+  }
+}
+
+@media (min-width: 60rem) and (max-width: 79.99rem) {
+  .intro p {
+    font-size: 1.125rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .hero {
+    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'head card'
+      'intro card';
+    column-gap: var(--space-l);
+    padding-top: calc(var(--header) + 0.75rem);
+  }
+
+  .headline {
+    align-self: end;
+    padding-top: calc(var(--space-xl) + 1rem);
+    font-size: clamp(1.9rem, 3.5vw - 0.12rem, 3.75rem);
+  }
+
+  /* Keep the whole card on screen on short, wide displays. */
+  .card {
+    --card-max: clamp(30rem, calc((100vh - 29.5rem) * 1.33), 42rem);
+    position: static;
+    margin-top: 0;
+  }
+
+  .stage {
+    top: var(--header);
+    left: 0;
+    width: 100%;
+  }
+}

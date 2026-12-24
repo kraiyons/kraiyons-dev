@@ -1,34 +1,24 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# kraiyons.dev
 
-## Getting Started
+Krai's personal website. Next.js (pages router), TypeScript and CSS Modules. All copy lives in `lib/content.ts`.
 
-First, run the development server:
+Needs Node 22.18 or newer (tests run TypeScript directly).
 
 ```bash
-npm run dev
-# or
-yarn dev
+yarn          # install
+yarn dev      # local server on http://localhost:3000
+yarn build    # production build
+yarn lint     # ESLint
+yarn test     # node:test, files matching lib/**/*.test.ts
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set `NEXT_PUBLIC_GA_ID` to enable Google Analytics. Without it no analytics scripts are loaded.
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+## The board
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+The page runs on a coach's board that plays one possession as you scroll. `lib/board/play.ts` holds the whole play: positions, routes and camera angles for each section, in a wide and a narrow version. It feeds two drawings of the same thing:
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+- `lib/board/still.ts` makes SVG while the page is built. It shows first, and stays when there is no WebGL, with reduced motion and with Save-Data.
+- `components/Board/world.ts` draws it with three.js once the page is idle, and only renders when something moves.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Mark text that the drawing should keep clear of with `data-calm`.

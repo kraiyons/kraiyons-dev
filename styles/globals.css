@@ -1,52 +1,230 @@
-html,
-body {
-  padding: 0;
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen,
-    Ubuntu, Cantarell, Fira Sans, Droid Sans, Helvetica Neue, sans-serif;
+/* Tokens: day court by default, night court under .dark on <html>. */
+:root {
+  color-scheme: light;
+
+  --court: #1f5fbf;
+  --paint: #f2792b;
+  --line: #f7faff;
+  --stock: #ffffff;
+  --ink: #10203d;
+  --quiet: #55647f;
+  --sky: #cfe3fa;
+  /* Text on --paint. White fails contrast, so it is navy in both themes. */
+  --on-paint: #10203d;
+  /* Focus ring. Set to var(--line) on anything with a --court background. */
+  --focus: var(--ink);
+
+  --font-display: 'Anybody Variable', 'Arial Black', sans-serif;
+  --font-marker: 'Covered By Your Grace', cursive;
+  --font-body: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+
+  --text-s: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
+  --text-m: clamp(1.0625rem, 1.03rem + 0.15vw, 1.125rem);
+  --text-l: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
+  --text-xl: clamp(1.625rem, 1.35rem + 1.2vw, 2.5rem);
+  --text-2xl: clamp(2.125rem, 1.6rem + 2.3vw, 3.75rem);
+
+  --space-xs: 0.5rem;
+  --space-s: 1rem;
+  --space-m: 1.5rem;
+  --space-l: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --space-xl: clamp(3.5rem, 2.5rem + 5vw, 7rem);
+  --page-pad: clamp(1rem, 4vw, 3rem);
+
+  --radius: 2px;
+  --radius-card: 14px;
+  --rule: 2px;
+  --header: 5rem;
+
+  /* Marker ink on the board: the face of a raised mark, then its side. */
+  --mark: #14284d;
+  --mark-side: #07101f;
+  --mark-2: #f2792b;
+  --mark-2-side: #a8460f;
+  --lines: #d5dfee;
+  --shadow: #10203d;
 }
+
+.dark {
+  color-scheme: dark;
+
+  --court: #0f2f66;
+  --stock: #10203d;
+  --ink: #eaf1fc;
+  --quiet: #a9b8d3;
+  --sky: #1a3e7d;
+
+  --mark: #eaf1fc;
+  --mark-side: #7f95bd;
+  --lines: #2a4270;
+  --shadow: #030814;
+}
+
+/* Painted court: white marks, whatever the theme. */
+.painted {
+  --focus: var(--line);
+  --mark: #f7faff;
+  --mark-side: #93b2e4;
+  --mark-2: #f2792b;
+  --mark-2-side: #a8460f;
+  --lines: #f7faff;
+  --shadow: #061a40;
+  color: var(--line);
+}
+
+/*
+ * Dela Gothic One, only the slice of @fontsource/dela-gothic-one that holds the
+ * katakana on the card and in the court's sound effects. They all sit in the same
+ * slice. The package's 400.css declares over a hundred.
+ */
+@font-face {
+  font-family: 'Dela Gothic One';
+  font-display: swap;
+  src: url('../node_modules/@fontsource/dela-gothic-one/files/dela-gothic-one-119-400-normal.woff2')
+    format('woff2');
+  /* クレイ, then ガゴコスッドバパビュロンカ */
+  unicode-range: U+30A4, U+30AB-30AC, U+30AF, U+30B3-30B4, U+30B9, U+30C3, U+30C9, U+30D0-30D1, U+30D3,
+    U+30E5, U+30EC-30ED, U+30F3;
+}
+
+@media (max-width: 47.99rem) {
+  :root {
+    --header: 5.75rem;
+  }
+}
+
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
 html {
-  transition: background-color 500ms ease-in;
-  transition: color 500ms ease-in;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+img,
+svg,
+canvas,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+ul[class],
+ol[class] {
+  padding: 0;
+  list-style: none;
+}
+
+/* Base type */
+body {
+  background: var(--stock);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-m);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1.05;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+h1 {
+  font-size: var(--text-2xl);
+}
+
+h2 {
+  font-size: var(--text-xl);
+}
+
+h3 {
+  font-size: var(--text-l);
+}
+
+p {
+  max-width: 65ch;
+  text-wrap: pretty;
 }
 
 a {
   color: inherit;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The primary action: orange paint, navy text, square. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius);
+  background: var(--paint);
+  color: var(--on-paint);
+  font-weight: 700;
   text-decoration: none;
 }
 
-* {
-  box-sizing: border-box;
+.button:hover {
+  background: var(--line);
 }
 
-.dark {
-  background-color: #212529 !important;
-  color: #fff;
-}
-
-.dark .special_link {
-  color: #212529;
-}
-
-.special_link {
-  background-color: #9dfff5;
-  text-decoration: none;
-  padding: 2px 10px;
-  border-radius: 2px;
-}
-.special_link:hover {
-  background-color: #21b6a8;
-}
-
-.link {
-  color: #21b6a8;
-  text-decoration: none;
-}
-
-.link_home {
-  color: #21b6a8;
-  text-decoration: none;
-  padding: 1rem 0;
-  font-size: 1.5rem;
-  font-weight: bold;
+/* Written on the board in marker, a little off level. */
+.note {
+  font-family: var(--font-marker);
+  font-size: clamp(1.5rem, 1.35rem + 0.6vw, 1.9375rem);
+  line-height: 1;
+  text-wrap: balance;
+  rotate: -3deg;
+  transform-origin: 0 50%;
 }
