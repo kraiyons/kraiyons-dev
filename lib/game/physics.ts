@@ -40,8 +40,9 @@ export const RIM_TUBE = 0.03;
 export const BOARD_GAP = RIM_R + 0.08;
 export const BOARD_BELOW = 0.12;
 export const BOARD_ABOVE = 0.95;
-export const RELEASE = { x: 0, y: 1.5 };
-export const HOOP_RANGE = { minX: 3.8, maxX: 6.2, minY: 2.6, maxY: 3.15 };
+/** The set point of a 1.9 m player: just above and in front of the forehead. */
+export const RELEASE = { x: 0, y: 2.15 };
+export const HOOP_RANGE = { minX: 3.6, maxX: 5.6, minY: 2.9, maxY: 3.25 };
 export const MIN_SPEED = 4;
 export const MAX_SPEED = 11;
 export const MIN_ANGLE = 15;
@@ -190,7 +191,7 @@ export function assist(shot: Shot, hoop: Hoop): Shot {
 export function nextHoop(previous: Hoop, random: () => number = Math.random): Hoop {
   const { minX, maxX, minY, maxY } = HOOP_RANGE;
   const span = maxX - minX;
-  // Shift along the range by 30% to 70% of it, wrapping around.
-  const x = minX + ((previous.x - minX + span * (0.3 + 0.4 * random())) % span);
+  // Shift along the range by 35% to 65% of it, wrapping around.
+  const x = minX + ((previous.x - minX + span * (0.35 + 0.3 * random())) % span);
   return { x, y: minY + (maxY - minY) * random() };
 }

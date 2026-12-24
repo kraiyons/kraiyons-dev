@@ -52,6 +52,8 @@
 }
 
 .button {
+  /* Wide enough for the longest label, so the hint beside it stays put. */
+  min-width: 13.5rem;
   min-height: 2.75rem;
   padding: 0.55rem 1.1rem;
   border-radius: var(--radius);

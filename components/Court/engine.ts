@@ -1,25 +1,37 @@
 // The court's moving parts: one canvas, one animation loop, no React.
-import { nextShot } from '../../lib/game/agent.ts';
+import { describe, nextShot } from '../../lib/game/agent.ts';
 import type { Attempt } from '../../lib/game/agent.ts';
 import {
-  BALL_R, DT, GRAVITY, MAX_ANGLE, MIN_ANGLE, RELEASE, assist, launch, nextHoop, step, velocity,
+  DT, GRAVITY, MAX_ANGLE, MIN_ANGLE, RELEASE, assist, launch, nextHoop, step, velocity,
 } from '../../lib/game/physics.ts';
 import type { Ball, Hoop, Outcome, Shot } from '../../lib/game/physics.ts';
 import { subscribeTheme } from '../../lib/theme.ts';
 import { draw, makeCamera } from './draw.ts';
 import type { Camera, Palette, Point } from './draw.ts';
+import { cheerPose, heldPose, mixPose, poseGap, releasePose, restPose } from './player.ts';
+import type { Pose } from './player.ts';
 
 export type EngineEvents = {
   note: (text: string) => void;
   clearNotes: () => void;
-  agent: (running: boolean) => void;
+  agent: (state: AgentState) => void;
   announce: (text: string) => void;
   make: () => void;
 };
 
+/** Running now, or has had a turn at this hoop and can have it back, or neither. */
+export type AgentState = 'running' | 'back' | 'fresh';
+
 type Phase = 'ready' | 'winding' | 'flight' | 'made';
 
-const FIRST_HOOP: Hoop = { x: 5.1, y: 2.9 };
+const FIRST_HOOP: Hoop = { x: 4.8, y: 3.05 };
+/** Agent wind-up: bend, hold, then drive up into the shot. */
+const LOAD_TIME = 0.45;
+const DRIVE_AT = 0.6;
+const FIRE_AT = 0.76;
+/** How long the hop lasts and how long the ball takes to leave the hands. */
+const HOP_TIME = 0.42;
+const LEAVE_TIME = 0.13;
 const MAX_AGENT_SHOTS = 10;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -43,7 +55,21 @@ export class CourtEngine {
   private aim: Shot = { angleDeg: 52, power: 0.5 };
 
   private agentOn = false;
+  /** The agent has had a turn at this hoop. */
+  private agentRan = false;
+  /** Shots the agent has taken in this run. */
+  private runShots = 0;
+  /** A person took over while the agent's ball was in the air. */
+  private handover = false;
+  /** Every shot at this hoop, by anyone. */
   private history: Attempt[] = [];
+  private shotBy: 'agent' | 'user' = 'user';
+  private plan = '';
+
+  private pose: Pose = heldPose(0);
+  private lift = 0;
+  /** Gap between where the hands had the ball and where its flight starts. */
+  private leave = { x: 0, y: 0 };
   private shot: Shot | null = null;
   private trace: Point[] = [];
   private tracing: Point[] = [];
@@ -85,10 +111,6 @@ export class CourtEngine {
       canvas.height = Math.round(h * dpr);
       canvas.getContext('2d')?.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.camera = makeCamera(w, h);
-      const size = Math.max(76, this.camera.scale * 1.1);
-      grab.style.width = grab.style.height = `${size}px`;
-      grab.style.left = `${this.camera.x(RELEASE.x) - size / 2}px`;
-      grab.style.top = `${this.camera.y(RELEASE.y) - size / 2}px`;
       this.render();
     };
     const theme = () => {
@@ -113,6 +135,7 @@ export class CourtEngine {
       motion.removeEventListener('change', readMotion);
       this.stopAgent();
       this.readyBall();
+      this.pose = this.targetPose();
       cancelAnimationFrame(this.frame);
       this.frame = 0;
       this.canvas = null;
@@ -127,7 +150,11 @@ export class CourtEngine {
       this.stopAgent();
       this.dragFrom = null;
       this.pulled = null;
-      if (this.phase !== 'made') this.readyBall();
+      if (this.phase !== 'made') {
+        this.readyBall();
+        this.pose = this.targetPose();
+        this.lift = 0;
+      }
     } else if (this.phase === 'made') {
       this.reset();
     }
@@ -141,28 +168,76 @@ export class CourtEngine {
     this.trace = [];
     this.mark = null;
     this.swish = 0;
+    this.history = [];
+    this.agentRan = false;
     this.readyBall();
+    this.syncAgent();
     this.render();
   }
 
   toggleAgent() {
     if (this.paused) return;
     if (this.agentOn) {
-      this.stopAgent();
-      this.readyBall();
-      this.events.note('Your ball.');
+      this.takeOver();
       this.render();
       return;
     }
     if (this.phase === 'made') this.reset();
-    this.readyBall();
+    const inTheAir = this.phase === 'flight' && this.ball !== null && !this.ball.done;
+    this.dragFrom = null;
+    this.pulled = null;
+    this.keyboardAim = false;
     this.agentOn = true;
-    this.history = [];
-    this.events.agent(true);
-    this.events.clearNotes();
-    const { shot, note } = nextShot(this.history);
-    this.events.note(note);
-    this.windUp(shot);
+    this.agentRan = true;
+    this.handover = false;
+    // A shot already on its way counts before the agent has its turn.
+    this.runShots = inTheAir && this.shotBy === 'agent' ? 1 : 0;
+    this.syncAgent();
+    if (inTheAir) {
+      this.events.note('The agent is up once this one lands.');
+      return;
+    }
+    if (!this.history.length) this.events.clearNotes();
+    const next = nextShot(this.history);
+    this.events.note(next.note);
+    this.plan = next.plan;
+    this.runShots = 1;
+    this.windUp(next.shot);
+  }
+
+  /** Stop the agent and give the person the ball, continuing from where it was. */
+  private takeOver() {
+    if (!this.agentOn) return;
+    this.agentOn = false;
+    const flying = this.phase === 'flight' && this.ball !== null;
+    if (flying && !this.ball!.done) {
+      // Let it land and count it first.
+      this.handover = true;
+      this.events.note("You've got the ball once this one lands.");
+    } else if (this.phase === 'winding' && this.shot) {
+      this.seedAim(this.shot);
+      this.readyBall();
+      this.handOverNote();
+    } else {
+      if (flying) this.readyBall();
+      const next = nextShot(this.history);
+      this.plan = next.plan;
+      this.seedAim(next.shot);
+      this.handOverNote();
+    }
+    this.syncAgent();
+  }
+
+  private handOverNote() {
+    this.events.note(`You've got the ball. The agent was about to ${this.plan}.`);
+  }
+
+  private seedAim(shot: Shot) {
+    this.aim = { angleDeg: Math.round(shot.angleDeg), power: Math.round(shot.power * 100) / 100 };
+  }
+
+  private syncAgent() {
+    this.events.agent(this.agentOn ? 'running' : this.agentRan && this.history.length && this.phase !== 'made' ? 'back' : 'fresh');
   }
 
   pointerDown(id: number, x: number, y: number): boolean {
@@ -177,6 +252,7 @@ export class CourtEngine {
   pointerMove(id: number, x: number, y: number) {
     if (!this.camera || this.dragFrom?.id !== id) return;
     this.pulled = this.shotFromPull(x - this.dragFrom.x, y - this.dragFrom.y);
+    this.start();
     this.render();
   }
 
@@ -186,7 +262,7 @@ export class CourtEngine {
     this.dragFrom = null;
     this.pulled = null;
     if (shot && !cancelled && !this.paused) this.shootByHand(shot);
-    else this.render();
+    else this.start();
   }
 
   /** Returns true if the key was used. */
@@ -200,7 +276,17 @@ export class CourtEngine {
     const turn = turns[key];
     const fire = key === ' ' || key === 'Enter';
     if (!turn && !fire) return false;
-    if (this.paused || this.dragFrom || !this.takeBall()) return true;
+    const interrupted = this.agentOn;
+    if (this.paused || this.dragFrom || !this.takeBall()) {
+      this.render();
+      return true;
+    }
+    // The first key press during an agent run takes over without shooting.
+    if (interrupted && fire) {
+      this.keyboardAim = true;
+      this.render();
+      return true;
+    }
     this.keyboardAim = true;
     if (turn) {
       this.aim = {
@@ -210,6 +296,7 @@ export class CourtEngine {
       this.events.announce(
         `Angle ${this.aim.angleDeg} degrees, power ${Math.round(this.aim.power * 100)} percent.`,
       );
+      this.start();
       this.render();
     } else {
       this.shootByHand(this.aim);
@@ -219,16 +306,12 @@ export class CourtEngine {
 
   blur() {
     this.keyboardAim = false;
-    this.render();
+    this.start();
   }
 
   /** Make the ball available to a person, taking it from the agent if need be. */
   private takeBall(): boolean {
-    if (this.agentOn) {
-      this.stopAgent();
-      this.readyBall();
-      this.events.note('Your ball.');
-    }
+    this.takeOver();
     if (this.phase === 'flight' && this.ball?.done && !this.ball.made) this.readyBall();
     return this.phase === 'ready';
   }
@@ -236,8 +319,7 @@ export class CourtEngine {
   private stopAgent() {
     if (!this.agentOn) return;
     this.agentOn = false;
-    this.shot = null;
-    this.events.agent(false);
+    this.syncAgent();
   }
 
   private readyBall() {
@@ -248,6 +330,10 @@ export class CourtEngine {
     this.rotation = 0;
     this.clock = 0;
     this.announced = false;
+    this.handover = false;
+    this.leave = { x: 0, y: 0 };
+    // Make sure the player and the ball catch up, if nothing else is moving.
+    this.start();
   }
 
   private shotFromPull(dx: number, dy: number): Shot | null {
@@ -266,11 +352,13 @@ export class CourtEngine {
   private shootByHand(shot: Shot) {
     this.trace = [];
     this.mark = null;
+    this.shotBy = 'user';
     this.fire(assist(shot, this.hoop));
   }
 
   private windUp(shot: Shot) {
     this.readyBall();
+    this.shotBy = 'agent';
     this.shot = shot;
     this.phase = 'winding';
     this.clock = 0;
@@ -278,6 +366,7 @@ export class CourtEngine {
   }
 
   private fire(shot: Shot) {
+    this.leave = this.reduced ? { x: 0, y: 0 } : { x: this.pose.ballX - RELEASE.x, y: this.pose.ballY - RELEASE.y };
     this.ball = launch(shot);
     this.shot = shot;
     this.phase = 'flight';
@@ -299,21 +388,57 @@ export class CourtEngine {
     this.frame = 0;
     const elapsed = clamp((now - this.last) / 1000, 0, 0.05);
     this.last = now;
+    this.movePlayer(elapsed);
     if (this.swish > 0) {
       this.swish = this.swish < 0.04 ? 0 : this.swish * Math.exp(-3.2 * elapsed);
       this.swishPhase += elapsed * 17;
     }
     if (this.phase === 'winding') {
       this.clock += elapsed;
-      if (this.clock >= 0.75 && this.shot) this.fire(this.shot);
+      if (this.clock >= FIRE_AT && this.shot) this.fire(this.shot);
     } else if (this.ball) {
       this.advance(elapsed);
     }
     this.render();
     const moving =
-      this.phase === 'winding' || this.phase === 'flight' || this.swish > 0 || (this.phase === 'made' && this.clock < 2);
+      this.phase === 'winding' ||
+      this.phase === 'flight' ||
+      this.swish > 0 ||
+      (this.phase === 'made' && this.clock < 2) ||
+      poseGap(this.pose, this.targetPose()) > 0;
     if (moving && !this.frame && this.canvas) this.frame = requestAnimationFrame(this.tick);
   };
+
+  private targetPose(): Pose {
+    if (this.phase === 'winding' && this.shot) {
+      const down = Math.min(1, this.clock / LOAD_TIME);
+      const drive = clamp((this.clock - DRIVE_AT) / (FIRE_AT - DRIVE_AT), 0, 1);
+      const eased = 1 - (1 - down) ** 2;
+      // With reduced motion there is one held pose, then the release.
+      return heldPose(this.shot.power * (this.reduced ? 1 : eased * (1 - drive)));
+    }
+    if (this.phase === 'flight' && this.ball && this.shot) {
+      if (this.ball.made) return cheerPose;
+      return this.ball.done ? restPose : releasePose(this.shot.angleDeg);
+    }
+    if (this.phase === 'made') return cheerPose;
+    const aiming = this.pulled ?? (this.keyboardAim ? this.aim : null);
+    return heldPose(aiming ? aiming.power : 0);
+  }
+
+  private movePlayer(elapsed: number) {
+    const target = this.targetPose();
+    if (this.reduced) {
+      this.pose = target;
+      this.lift = 0;
+      return;
+    }
+    const quick = this.phase === 'flight' || this.phase === 'winding' ? 18 : 12;
+    this.pose = mixPose(this.pose, target, 1 - Math.exp(-quick * elapsed));
+    if (poseGap(this.pose, target) < 0.004) this.pose = target;
+    const t = this.phase === 'flight' && this.ball ? this.ball.t / HOP_TIME : 1;
+    this.lift = t < 1 ? 0.56 * t * (1 - t) : 0;
+  }
 
   private advance(elapsed: number) {
     this.spare += elapsed;
@@ -336,16 +461,20 @@ export class CourtEngine {
       }
       if (ball.done) this.clock += DT;
 
-      if (this.phase === 'flight' && ball.made && ball.y < this.hoop.y - 0.8) {
+      // A beat after the swish, so the raised arm is seen before the card turns.
+      if (this.phase === 'flight' && ball.made && ball.y < this.hoop.y - 0.8 && this.clock > 0.65) {
         this.phase = 'made';
         this.clock = 0;
+        this.handover = false;
         this.stopAgent();
+        this.syncAgent();
         this.events.make();
         // make() may have paused or reset the court.
         if (this.ball !== ball) return;
       } else if (this.phase === 'flight' && !ball.made && this.clock > (this.agentOn ? 1.1 : 0.8)) {
         if (this.agentOn) this.agentNext();
         else this.readyBall();
+        this.syncAgent();
         return;
       } else if (this.phase === 'made' && this.clock > 1.8) {
         // Nobody asked for a new ball, so bring one out.
@@ -357,34 +486,52 @@ export class CourtEngine {
 
   /** Record the result of a shot as soon as it is known. */
   private settle(outcome: Outcome) {
-    const { made, missBy } = outcome;
-    if (!this.agentOn) {
-      if (made) this.events.note('In.');
-      else if (missBy === null) this.events.note('Never reached the rim. Pull back further.');
-      else {
-        const size = `${Math.abs(missBy).toFixed(1)} m`;
-        if (Math.abs(missBy) < 0.1) this.events.note('So close. Same again.');
-        else if (missBy < 0) this.events.note(`${size} short. Pull back a bit more.`);
-        else this.events.note(`${size} long. Ease off a bit.`);
-      }
-      return;
-    }
     if (!this.shot) return;
-    this.history.push({ shot: this.shot, outcome });
-    this.trace = this.tracing;
-    this.mark = made ? null : missBy;
-    if (made) {
-      this.events.note(`Shot ${this.history.length} went in.`);
-    } else if (this.history.length >= MAX_AGENT_SHOTS) {
-      this.events.note(`${MAX_AGENT_SHOTS} shots and no basket. Your ball.`);
-      this.stopAgent();
-    } else {
-      this.events.note(nextShot(this.history).note);
+    const { made, missBy } = outcome;
+    const attempt: Attempt = { shot: this.shot, outcome, by: this.shotBy };
+    this.history.push(attempt);
+    const number = this.history.length;
+    const agents = this.shotBy === 'agent';
+    if (agents) {
+      this.trace = this.tracing;
+      this.mark = made ? null : missBy;
     }
+
+    if (made) {
+      this.events.note(agents ? `Shot ${number} went in.` : 'In.');
+    } else if (this.agentOn) {
+      if (agents && this.runShots >= MAX_AGENT_SHOTS) {
+        this.events.note(`${MAX_AGENT_SHOTS} shots and no basket. Your ball.`);
+        this.stopAgent();
+      } else {
+        const next = nextShot(this.history);
+        this.plan = next.plan;
+        this.events.note(next.note);
+      }
+    } else if (agents) {
+      // Taken over while this one was in the air.
+      const next = nextShot(this.history);
+      this.plan = next.plan;
+      this.seedAim(next.shot);
+      this.events.note(describe(attempt, number));
+      if (this.handover) this.handOverNote();
+    } else if (missBy === null) {
+      this.events.note('Never reached the rim. Pull back further.');
+    } else {
+      const size = `${Math.abs(missBy).toFixed(1)} m`;
+      if (Math.abs(missBy) < 0.1) this.events.note('So close. Same again.');
+      else if (missBy < 0) this.events.note(`${size} short. Pull back a bit more.`);
+      else this.events.note(`${size} long. Ease off a bit.`);
+    }
+    this.handover = false;
+    this.syncAgent();
   }
 
   private agentNext() {
-    this.windUp(nextShot(this.history).shot);
+    const next = nextShot(this.history);
+    this.plan = next.plan;
+    this.runShots++;
+    this.windUp(next.shot);
   }
 
   private readPalette(el: HTMLElement) {
@@ -407,33 +554,36 @@ export class CourtEngine {
     if (!ctx || !camera || !palette) return;
 
     let shown: Shot | null = null;
-    let strength = 1;
     if (this.phase === 'ready') shown = this.pulled ?? (this.keyboardAim ? this.aim : null);
-    if (this.phase === 'winding') {
-      shown = this.shot;
-      const t = Math.min(1, this.clock / 0.45);
-      strength = 1 - (1 - t) ** 3;
+    if (this.phase === 'winding') shown = this.shot;
+
+    const held = this.ball === null;
+    let at: Point = { x: this.pose.ballX, y: this.pose.ballY };
+    if (this.ball) {
+      // The flight starts at the set point; ease there from wherever the hands were.
+      const left = Math.max(0, 1 - this.ball.t / LEAVE_TIME);
+      at = { x: this.ball.x + this.leave.x * left, y: this.ball.y + this.leave.y * left };
     }
 
-    let at: Point = this.ball ?? RELEASE;
     const preview: Point[] = [];
     if (shown) {
       const { vx, vy } = velocity(shown);
-      const speed = Math.hypot(vx, vy);
-      // Narrow courts have little room behind the stand, so the ball travels less there.
-      const room = (camera.x(RELEASE.x) - BALL_R * camera.scale) * 1.4;
-      const pull = (shown.power * Math.min(this.maxPull(), room) * strength) / camera.scale;
-      at = {
-        x: Math.max((BALL_R * camera.scale - camera.originX) / camera.scale, RELEASE.x - (vx / speed) * pull),
-        y: Math.max(BALL_R, RELEASE.y - (vy / speed) * pull),
-      };
       // Only the start of the flight: enough to aim, not enough to know.
-      for (let t = 0.06; t <= 0.34; t += 0.04) {
+      for (let t = 0.07; t <= 0.35; t += 0.04) {
         preview.push({ x: RELEASE.x + vx * t, y: RELEASE.y + vy * t - (GRAVITY * t * t) / 2 });
       }
     }
 
-    if (this.grab) this.grab.style.display = this.paused || this.phase === 'made' ? 'none' : 'block';
+    const grab = this.grab;
+    if (grab) {
+      grab.style.display = this.paused || this.phase === 'made' ? 'none' : 'block';
+      // Over the ball and head, wherever the hands have it.
+      const spot = held ? this.targetPose() : heldPose(0);
+      const size = Math.max(84, camera.scale * 1.2);
+      grab.style.width = grab.style.height = `${size}px`;
+      grab.style.left = `${camera.x(spot.ballX - 0.05) - size / 2}px`;
+      grab.style.top = `${camera.y(spot.ballY - 0.14) - size / 2}px`;
+    }
 
     draw(ctx, camera, palette, {
       hoop: this.hoop,
@@ -441,7 +591,9 @@ export class CourtEngine {
       rotation: this.rotation,
       swish: this.swish,
       swishPhase: this.swishPhase,
-      sling: shown !== null && shown.power > 0.02,
+      pose: this.pose,
+      lift: this.lift,
+      held,
       preview,
       trace: this.trace,
       mark: this.mark,

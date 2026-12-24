@@ -1,6 +1,8 @@
 // Everything painted on the court canvas. Flat, printed-card shapes only.
-import { BALL_R, BOARD_ABOVE, BOARD_BELOW, BOARD_GAP, RELEASE, RIM_R } from '../../lib/game/physics.ts';
+import { BALL_R, BOARD_ABOVE, BOARD_BELOW, BOARD_GAP, RIM_R } from '../../lib/game/physics.ts';
 import type { Hoop } from '../../lib/game/physics.ts';
+import { figure } from './player.ts';
+import type { Pose } from './player.ts';
 
 export type Point = { x: number; y: number };
 
@@ -19,7 +21,7 @@ const NAVY = '#10203d';
 const TAU = Math.PI * 2;
 
 /** The slice of the world that must always be on screen, in metres. */
-const VIEW = { left: -1.15, right: 7.25, floor: 0.75, top: 5 };
+const VIEW = { left: -0.85, right: 6.7, floor: 0.7, top: 4.7 };
 
 export type Camera = {
   w: number;
@@ -48,8 +50,10 @@ export type Scene = {
   /** Net movement, 0 when still, 1 just after a swish. */
   swish: number;
   swishPhase: number;
-  /** Where the ball is being pulled from, when it is pulled back. */
-  sling: boolean;
+  /** The player, how far off the floor they are, and whether they have the ball. */
+  pose: Pose;
+  lift: number;
+  held: boolean;
   preview: Point[];
   trace: Point[];
   /** Where the last agent miss came down through rim height. */
@@ -320,36 +324,19 @@ export function draw(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, sce
   backdrop(ctx, cam, p);
   floor(ctx, cam, p, scene.hoop);
 
-  // Flat shadow and the little stand the ball is shot from.
+  // Flat shadows under the player and under a ball in the air.
   ctx.fillStyle = NAVY;
-  ctx.globalAlpha = 0.28;
+  ctx.globalAlpha = 0.26;
   ctx.beginPath();
-  const size = BALL_R * scale * Math.max(0.45, 1.15 - scene.ball.y * 0.14);
-  ctx.ellipse(cam.x(scene.ball.x), cam.y(0), size, size * 0.26, 0, 0, TAU);
+  ctx.ellipse(cam.x(-0.24), cam.y(-0.01), scale * (0.46 - scene.lift * 0.6), scale * 0.075, 0, 0, TAU);
   ctx.fill();
+  if (!scene.held) {
+    const size = BALL_R * scale * Math.max(0.45, 1.15 - scene.ball.y * 0.14);
+    ctx.beginPath();
+    ctx.ellipse(cam.x(scene.ball.x), cam.y(0), size, size * 0.26, 0, 0, TAU);
+    ctx.fill();
+  }
   ctx.globalAlpha = 1;
-
-  const standTop = cam.y(RELEASE.y - BALL_R);
-  ctx.strokeStyle = p.line;
-  ctx.lineWidth = Math.max(2, scale * 0.06);
-  ctx.lineCap = 'round';
-  path(ctx, [
-    [cam.x(RELEASE.x - 0.3), cam.y(0)],
-    [cam.x(RELEASE.x), cam.y(0.25)],
-    [cam.x(RELEASE.x + 0.3), cam.y(0)],
-  ]);
-  ctx.stroke();
-  path(ctx, [
-    [cam.x(RELEASE.x), cam.y(0.25)],
-    [cam.x(RELEASE.x), standTop],
-  ]);
-  ctx.stroke();
-  path(ctx, [
-    [cam.x(RELEASE.x - 0.13), standTop - scale * 0.04],
-    [cam.x(RELEASE.x), standTop],
-    [cam.x(RELEASE.x + 0.13), standTop - scale * 0.04],
-  ]);
-  ctx.stroke();
 
   hoopBack(ctx, cam, p, scene.hoop);
   hoopHalf(ctx, cam, p, scene, false);
@@ -374,19 +361,24 @@ export function draw(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, sce
     ctx.stroke();
   }
 
-  if (scene.sling) {
-    ctx.strokeStyle = p.ink;
-    ctx.lineWidth = Math.max(1.5, scale * 0.03);
-    for (const side of [-0.13, 0.13]) {
-      path(ctx, [
-        [cam.x(RELEASE.x + side), standTop - scale * 0.04],
-        [cam.x(scene.ball.x), cam.y(scene.ball.y)],
-      ]);
-      ctx.stroke();
-    }
-  }
-  dots(ctx, cam, scene.preview, p.night ? p.line : NAVY, dot * 1.2, true);
-
+  const player = figure(scene.pose, scene.lift, {
+    jersey: NAVY,
+    trim: p.paint,
+    outline: NAVY,
+    halo: p.night ? '#9fbdf0' : null,
+    font: p.font,
+  }, 1 / scale);
+  // Draw the figure straight in court metres, y up.
+  const inCourt = (paint: (ctx: CanvasRenderingContext2D) => void) => {
+    ctx.save();
+    ctx.translate(cam.x(0), cam.y(0));
+    ctx.scale(scale, -scale);
+    paint(ctx);
+    ctx.restore();
+  };
+  inCourt(player.behind);
   ball(ctx, cam, p, scene.ball, scene.rotation);
+  inCourt(player.front);
+  dots(ctx, cam, scene.preview, p.night ? p.line : NAVY, dot * 1.25, true);
   hoopHalf(ctx, cam, p, scene, true);
 }

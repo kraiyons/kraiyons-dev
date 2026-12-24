@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactElement } from 'react';
 
 import { CourtEngine } from './engine.ts';
+import type { AgentState } from './engine.ts';
 import styles from './Court.module.css';
 
 export type CourtOptions = {
@@ -29,7 +30,7 @@ export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
   const makeRef = useRef(onMake);
   const noteId = useRef(0);
   const [notes, setNotes] = useState<Note[]>([]);
-  const [running, setRunning] = useState(false);
+  const [agent, setAgent] = useState<AgentState>('fresh');
   const [aim, setAim] = useState('');
   const [engine, setEngine] = useState<CourtEngine | null>(null);
 
@@ -46,7 +47,7 @@ export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
           setNotes((all) => [...all.slice(-2), { id, text }]);
         },
         clearNotes: () => setNotes([]),
-        agent: setRunning,
+        agent: setAgent,
         announce: setAim,
         make: () => makeRef.current(),
       }),
@@ -126,7 +127,7 @@ export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
   const controls = (
     <div className={styles.controls}>
       <button type="button" className={styles.button} disabled={paused} onClick={() => engine?.toggleAgent()}>
-        {running ? 'Take the ball back' : 'Let the agent shoot'}
+        {agent === 'running' ? 'Take over' : agent === 'back' ? 'Hand it back' : 'Let the agent shoot'}
       </button>
       <p className={styles.hint}>Drag the ball back and let go. Or use the arrow keys and space.</p>
     </div>
