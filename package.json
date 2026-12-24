@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "npx wrangler pages dev out",
     "lint": "eslint .",
     "test": "node --test \"lib/**/*.test.ts\""
   },
