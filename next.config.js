@@ -2,7 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   // Plain static files in out/. Redirects live with each host:
-  // public/_redirects (Cloudflare Pages) and vercel.json (Vercel).
+  // public/_redirects (Cloudflare) and vercel.json (Vercel).
   output: 'export',
 };
 
