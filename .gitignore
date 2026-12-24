@@ -40,3 +40,6 @@ yarn-error.log*
 # written by next dev / browser tooling
 /AGENTS.md
 .playwright-mcp/
+
+# cloudflare
+.wrangler
