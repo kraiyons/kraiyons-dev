@@ -1,6 +1,8 @@
 // The court's moving parts: one canvas, one animation loop, no React.
 import { describe, nextShot } from '../../lib/game/agent.ts';
 import type { Attempt } from '../../lib/game/agent.ts';
+import { CALLOUTS, CALLOUT_TIME, NEW_VISIT, releaseCallout, resultCallout, tally } from '../../lib/game/callouts.ts';
+import type { CalloutId } from '../../lib/game/callouts.ts';
 import {
   DT, GRAVITY, MAX_ANGLE, MIN_ANGLE, RELEASE, assist, launch, nextHoop, step, velocity,
 } from '../../lib/game/physics.ts';
@@ -12,12 +14,17 @@ import { cheerPose, heldPose, mixPose, poseGap, releasePose, restPose } from './
 import type { Pose } from './player.ts';
 
 export type EngineEvents = {
-  note: (text: string) => void;
+  /** A passing note is only true until the next one, which replaces it. */
+  note: (text: string, passing?: boolean) => void;
   clearNotes: () => void;
   agent: (state: AgentState) => void;
   announce: (text: string) => void;
+  callout: (shown: ShownCallout | null) => void;
   make: () => void;
 };
+
+/** `key` is new for every showing. `leaving` is set for the exit. */
+export type ShownCallout = { id: CalloutId; key: number; leaving: boolean };
 
 /** Running now, or has had a turn at this hoop and can have it back, or neither. */
 export type AgentState = 'running' | 'back' | 'fresh';
@@ -33,6 +40,13 @@ const FIRE_AT = 0.76;
 const HOP_TIME = 0.42;
 const LEAVE_TIME = 0.13;
 const MAX_AGENT_SHOTS = 10;
+/** Lettering exit, and how long a callout is up at least if another is waiting. */
+const CALLOUT_EXIT = 0.16;
+const CALLOUT_LEAST = 0.6;
+/** The card turns this soon after the swish at the latest. */
+const MAKE_BY = 1.65;
+/** Falling this far below the rim, a ball has missed and cannot touch anything. */
+const MISSED_BELOW = 0.6;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -65,6 +79,19 @@ export class CourtEngine {
   private history: Attempt[] = [];
   private shotBy: 'agent' | 'user' = 'user';
   private plan = '';
+
+  /** The visitor's own shooting, for as long as the page is open. */
+  private visit = NEW_VISIT;
+  /** At this hoop: someone took over from the agent, or gave the ball back to it. */
+  private tookOver = false;
+  private handedBack = false;
+  /** The same two facts, and whether this is the agent's first guess, as the shot left. */
+  private story = { tookOver: false, handedBack: false, opening: false };
+  private called = false;
+  private callout: (ShownCallout & { since: number }) | null = null;
+  private waiting: CalloutId | null = null;
+  private calloutKey = 0;
+  private calloutTimer = 0;
 
   private pose: Pose = heldPose(0);
   private lift = 0;
@@ -126,6 +153,8 @@ export class CourtEngine {
       () => alive && this.render(),
       () => {},
     );
+    // The same file as the kana on the name plate, so normally it is here already.
+    document.fonts?.load("40px 'Dela Gothic One'", 'ガゴコスッドバパビュロンカ').catch(() => {});
     resize();
 
     return () => {
@@ -134,6 +163,7 @@ export class CourtEngine {
       unsubscribe();
       motion.removeEventListener('change', readMotion);
       this.stopAgent();
+      this.clearCallouts();
       this.readyBall();
       this.pose = this.targetPose();
       cancelAnimationFrame(this.frame);
@@ -148,6 +178,7 @@ export class CourtEngine {
     this.paused = paused;
     if (paused) {
       this.stopAgent();
+      this.clearCallouts();
       this.dragFrom = null;
       this.pulled = null;
       if (this.phase !== 'made') {
@@ -164,6 +195,10 @@ export class CourtEngine {
   /** Move the hoop and hand over a new ball. */
   reset() {
     this.stopAgent();
+    this.clearCallouts();
+    this.events.clearNotes();
+    this.tookOver = false;
+    this.handedBack = false;
     this.hoop = nextHoop(this.hoop);
     this.trace = [];
     this.mark = null;
@@ -177,6 +212,11 @@ export class CourtEngine {
 
   toggleAgent() {
     if (this.paused) return;
+    if (this.phase === 'flight' && this.ball?.made) {
+      // It is already in, so there is nobody to swap with. Get on with it.
+      this.finishMake();
+      return;
+    }
     if (this.agentOn) {
       this.takeOver();
       this.render();
@@ -187,6 +227,7 @@ export class CourtEngine {
     this.dragFrom = null;
     this.pulled = null;
     this.keyboardAim = false;
+    if (this.agentRan && this.history.length) this.handedBack = true;
     this.agentOn = true;
     this.agentRan = true;
     this.handover = false;
@@ -194,7 +235,7 @@ export class CourtEngine {
     this.runShots = inTheAir && this.shotBy === 'agent' ? 1 : 0;
     this.syncAgent();
     if (inTheAir) {
-      this.events.note('The agent is up once this one lands.');
+      this.events.note('The agent is up once this one lands.', true);
       return;
     }
     if (!this.history.length) this.events.clearNotes();
@@ -209,11 +250,12 @@ export class CourtEngine {
   private takeOver() {
     if (!this.agentOn) return;
     this.agentOn = false;
+    this.tookOver = true;
     const flying = this.phase === 'flight' && this.ball !== null;
     if (flying && !this.ball!.done) {
       // Let it land and count it first.
       this.handover = true;
-      this.events.note("You've got the ball once this one lands.");
+      this.events.note("You've got the ball once this one lands.", true);
     } else if (this.phase === 'winding' && this.shot) {
       this.seedAim(this.shot);
       this.readyBall();
@@ -243,6 +285,7 @@ export class CourtEngine {
   pointerDown(id: number, x: number, y: number): boolean {
     if (this.paused || this.dragFrom || !this.takeBall()) return false;
     this.keyboardAim = false;
+    this.clearCallouts();
     this.dragFrom = { id, x, y };
     this.pulled = null;
     this.render();
@@ -288,6 +331,7 @@ export class CourtEngine {
       return true;
     }
     this.keyboardAim = true;
+    this.clearCallouts();
     if (turn) {
       this.aim = {
         angleDeg: clamp(this.aim.angleDeg + turn[0], MIN_ANGLE, MAX_ANGLE),
@@ -311,6 +355,7 @@ export class CourtEngine {
 
   /** Make the ball available to a person, taking it from the agent if need be. */
   private takeBall(): boolean {
+    if (this.phase === 'flight' && this.ball?.made) return false;
     this.takeOver();
     if (this.phase === 'flight' && this.ball?.done && !this.ball.made) this.readyBall();
     return this.phase === 'ready';
@@ -372,8 +417,79 @@ export class CourtEngine {
     this.phase = 'flight';
     this.clock = 0;
     this.announced = false;
+    this.called = false;
     this.tracing = [];
+    this.story = {
+      tookOver: this.tookOver,
+      handedBack: this.handedBack,
+      opening: this.shotBy === 'agent' && !this.history.length,
+    };
+    this.clearCallouts();
+    const shout = releaseCallout(shot);
+    if (shout) this.callOut(shout);
     this.start();
+  }
+
+  /** Show a callout now, or as soon as the one on screen has had its moment. */
+  private callOut(id: CalloutId) {
+    if (!this.callout) {
+      this.callout = { id, key: ++this.calloutKey, leaving: false, since: performance.now() };
+      this.events.callout(this.callout);
+      this.calloutIn(CALLOUT_TIME[CALLOUTS[id].tier] - CALLOUT_EXIT);
+      return;
+    }
+    this.waiting = id;
+    if (!this.callout.leaving) {
+      const { since } = this.callout;
+      const shown = (performance.now() - since) / 1000;
+      const left = CALLOUT_TIME[CALLOUTS[this.callout.id].tier] - CALLOUT_EXIT - shown;
+      this.calloutIn(Math.min(left, CALLOUT_LEAST - shown));
+    }
+  }
+
+  private calloutIn(seconds: number) {
+    window.clearTimeout(this.calloutTimer);
+    this.calloutTimer = window.setTimeout(this.turnCallout, Math.max(0, seconds) * 1000);
+  }
+
+  /** From shown to leaving, and from leaving to the next one or none. */
+  private turnCallout = () => {
+    if (this.callout && !this.callout.leaving) {
+      this.callout = { ...this.callout, leaving: true };
+      this.events.callout(this.callout);
+      this.calloutIn(CALLOUT_EXIT);
+      return;
+    }
+    const next = this.waiting;
+    this.waiting = null;
+    this.callout = null;
+    if (next) this.callOut(next);
+    else this.events.callout(null);
+  };
+
+  private clearCallouts() {
+    window.clearTimeout(this.calloutTimer);
+    this.waiting = null;
+    if (!this.callout) return;
+    this.callout = null;
+    this.events.callout(null);
+  }
+
+  /** Count the shot and shout about it, as soon as it cannot turn out any other way. */
+  private callResult(outcome: Outcome) {
+    if (this.shotBy === 'user') this.visit = tally(this.visit, outcome.made);
+    const shout = resultCallout({ by: this.shotBy, outcome, visit: this.visit, ...this.story });
+    if (shout) this.callOut(shout);
+  }
+
+  private finishMake() {
+    this.phase = 'made';
+    this.clock = 0;
+    this.handover = false;
+    this.clearCallouts();
+    this.stopAgent();
+    this.syncAgent();
+    this.events.make();
   }
 
   private start() {
@@ -455,20 +571,20 @@ export class CourtEngine {
         this.swish = 1;
         this.swishPhase = 0;
       }
+      const outcome: Outcome = { made: ball.made, missBy: ball.missBy, touched: ball.touched };
+      if (!this.called && (ball.done || (ball.vy < 0 && ball.y < this.hoop.y - MISSED_BELOW))) {
+        this.called = true;
+        this.callResult(outcome);
+      }
       if (ball.done && !this.announced) {
         this.announced = true;
-        this.settle({ made: ball.made, missBy: ball.missBy, touched: ball.touched });
+        this.settle(outcome);
       }
       if (ball.done) this.clock += DT;
 
-      // A beat after the swish, so the raised arm is seen before the card turns.
-      if (this.phase === 'flight' && ball.made && ball.y < this.hoop.y - 0.8 && this.clock > 0.65) {
-        this.phase = 'made';
-        this.clock = 0;
-        this.handover = false;
-        this.stopAgent();
-        this.syncAgent();
-        this.events.make();
+      // The card turns once the callout for the basket has been read.
+      if (this.phase === 'flight' && ball.made && this.clock > (this.callout ? MAKE_BY : 0.65)) {
+        this.finishMake();
         // make() may have paused or reset the court.
         if (this.ball !== ball) return;
       } else if (this.phase === 'flight' && !ball.made && this.clock > (this.agentOn ? 1.1 : 0.8)) {

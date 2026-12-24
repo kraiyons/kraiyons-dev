@@ -20,6 +20,25 @@
   outline-offset: -5px;
 }
 
+/* The picture takes the knock too, for the biggest callouts. */
+@media (prefers-reduced-motion: no-preference) {
+  .jolt {
+    animation: jolt 0.32s linear 0.2s;
+  }
+}
+
+@keyframes jolt {
+  20% {
+    transform: translate(-0.8%, 0.9%) scale(1.03);
+  }
+  45% {
+    transform: translate(0.6%, -0.7%) scale(1.025);
+  }
+  70% {
+    transform: translate(-0.4%, -0.3%) scale(1.012);
+  }
+}
+
 /* The only part of the court that claims touch gestures. */
 .grab {
   position: absolute;

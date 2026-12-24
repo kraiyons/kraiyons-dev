@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactElement } from 'react';
 
 import { CourtEngine } from './engine.ts';
-import type { AgentState } from './engine.ts';
+import type { AgentState, ShownCallout } from './engine.ts';
+import { CALLOUTS } from '../../lib/game/callouts.ts';
+import Callout from './Callout.tsx';
 import styles from './Court.module.css';
 
 export type CourtOptions = {
@@ -20,7 +22,7 @@ export type CourtParts = {
   reset: () => void;
 };
 
-type Note = { id: number; text: string };
+type Note = { id: number; text: string; passing: boolean };
 
 export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
   const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
@@ -32,6 +34,7 @@ export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
   const [notes, setNotes] = useState<Note[]>([]);
   const [agent, setAgent] = useState<AgentState>('fresh');
   const [aim, setAim] = useState('');
+  const [callout, setCallout] = useState<ShownCallout | null>(null);
   const [engine, setEngine] = useState<CourtEngine | null>(null);
 
   useEffect(() => {
@@ -42,13 +45,14 @@ export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
     // Built in an effect so the callbacks can read refs.
     setEngine(
       new CourtEngine({
-        note: (text) => {
+        note: (text, passing = false) => {
           const id = ++noteId.current;
-          setNotes((all) => [...all.slice(-2), { id, text }]);
+          setNotes((all) => [...all.filter((note) => !note.passing).slice(-2), { id, text, passing }]);
         },
         clearNotes: () => setNotes([]),
         agent: setAgent,
         announce: setAim,
+        callout: setCallout,
         make: () => makeRef.current(),
       }),
     );
@@ -101,7 +105,7 @@ export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
     <div ref={setWrap} className={styles.court}>
       <canvas
         ref={canvasRef}
-        className={styles.canvas}
+        className={`${styles.canvas} ${callout && !callout.leaving && CALLOUTS[callout.id].tier === 3 ? styles.jolt : ''}`}
         tabIndex={paused ? -1 : 0}
         role="application"
         aria-label="Basketball court. Up and down arrows set the angle, left and right set the power, space shoots."
@@ -118,8 +122,12 @@ export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
         onPointerCancel={onPointerCancel}
         onLostPointerCapture={onPointerCancel}
       />
+      {callout && <Callout key={callout.key} id={callout.id} leaving={callout.leaving} />}
       <span className={styles.hidden} aria-live="polite">
         {aim}
+      </span>
+      <span className={styles.hidden} aria-live="polite">
+        {callout ? `${CALLOUTS[callout.id].text}!` : ''}
       </span>
     </div>
   );
