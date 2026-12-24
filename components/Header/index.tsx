@@ -11,7 +11,7 @@ export default function Header() {
       <a className={styles.name} href="#main">
         {site.name}
       </a>
-      <nav className={styles.nav} aria-label="Sections">
+      <nav className={styles.nav} data-calm aria-label="Sections">
         <ul className={styles.list}>
           {site.nav.map((link) => (
             <li key={link.href}>

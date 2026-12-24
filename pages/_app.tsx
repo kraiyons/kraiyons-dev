@@ -6,6 +6,7 @@ import type { AppProps } from 'next/app';
 
 import '@fontsource-variable/anybody/wdth.css';
 import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource/covered-by-your-grace/latin-400.css';
 import '../styles/globals.css';
 import * as gtag from '../lib/gtag';
 

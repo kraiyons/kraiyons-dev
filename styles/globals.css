@@ -15,6 +15,7 @@
   --focus: var(--ink);
 
   --font-display: 'Anybody Variable', 'Arial Black', sans-serif;
+  --font-marker: 'Covered By Your Grace', cursive;
   --font-body: 'Schibsted Grotesk Variable', system-ui, sans-serif;
 
   --text-s: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
@@ -33,6 +34,15 @@
   --radius: 2px;
   --radius-card: 14px;
   --rule: 2px;
+  --header: 5rem;
+
+  /* Marker ink on the board: the face of a raised mark, then its side. */
+  --mark: #14284d;
+  --mark-side: #07101f;
+  --mark-2: #f2792b;
+  --mark-2-side: #a8460f;
+  --lines: #d5dfee;
+  --shadow: #10203d;
 }
 
 .dark {
@@ -43,6 +53,23 @@
   --ink: #eaf1fc;
   --quiet: #a9b8d3;
   --sky: #1a3e7d;
+
+  --mark: #eaf1fc;
+  --mark-side: #7f95bd;
+  --lines: #2a4270;
+  --shadow: #030814;
+}
+
+/* Painted court: white marks, whatever the theme. */
+.painted {
+  --focus: var(--line);
+  --mark: #f7faff;
+  --mark-side: #93b2e4;
+  --mark-2: #f2792b;
+  --mark-2-side: #a8460f;
+  --lines: #f7faff;
+  --shadow: #061a40;
+  color: var(--line);
 }
 
 /*
@@ -58,6 +85,12 @@
   /* クレイ, then ガゴコスッドバパビュロンカ */
   unicode-range: U+30A4, U+30AB-30AC, U+30AF, U+30B3-30B4, U+30B9, U+30C3, U+30C9, U+30D0-30D1, U+30D3,
     U+30E5, U+30EC-30ED, U+30F3;
+}
+
+@media (max-width: 47.99rem) {
+  :root {
+    --header: 5.75rem;
+  }
 }
 
 /* Reset */
@@ -184,4 +217,14 @@ a {
 
 .button:hover {
   background: var(--line);
+}
+
+/* Written on the board in marker, a little off level. */
+.note {
+  font-family: var(--font-marker);
+  font-size: clamp(1.5rem, 1.35rem + 0.6vw, 1.9375rem);
+  line-height: 1;
+  text-wrap: balance;
+  rotate: -3deg;
+  transform-origin: 0 50%;
 }

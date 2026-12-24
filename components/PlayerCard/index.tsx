@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import { useCourt } from '../Court';
+import { useTilt } from './useTilt';
 import { site } from '../../lib/content';
 import styles from './PlayerCard.module.css';
 
@@ -25,8 +25,7 @@ function Plate() {
   );
 }
 
-/** `ground` is painted on the court behind the card, above the controls. */
-export default function PlayerCard({ ground }: { ground?: ReactNode }) {
+export default function PlayerCard() {
   const [makes, setMakes] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [turns, setTurns] = useState(0);
@@ -52,7 +51,8 @@ export default function PlayerCard({ ground }: { ground?: ReactNode }) {
     setFlipped(true);
   };
 
-  const { canvas, controls, notes, reset } = useCourt({ onMake, paused: flipped });
+  const { ref: tiltRef, hold } = useTilt();
+  const { canvas, controls, notes, reset } = useCourt({ onMake, paused: flipped, onBusy: hold });
 
   const shootAgain = () => {
     flippedRef.current = false;
@@ -79,10 +79,8 @@ export default function PlayerCard({ ground }: { ground?: ReactNode }) {
   return (
     <div className={styles.stage} ref={stageRef}>
       <div className={styles.scene}>
-        <div className={styles.ground} aria-hidden="true">
-          {ground}
-        </div>
-        <div className={styles.card} style={{ transform: `rotateY(${turns * 180}deg)` }}>
+        <div className={styles.tilt} ref={tiltRef}>
+          <div className={styles.card} style={{ transform: `rotateY(${turns * 180}deg)` }}>
           <div className={styles.face} ref={frontRef} inert={flipped}>
             <div className={styles.window}>{canvas}</div>
             <Plate />
@@ -123,9 +121,10 @@ export default function PlayerCard({ ground }: { ground?: ReactNode }) {
             <Plate />
           </div>
         </div>
+        </div>
       </div>
 
-      <div className={styles.under}>
+      <div className={styles.under} data-calm>
         {controls}
         {notes}
       </div>

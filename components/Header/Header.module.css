@@ -1,14 +1,14 @@
 .header {
   --focus: var(--line);
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: grid;
   grid-template-columns: 1fr auto auto;
   grid-template-areas: 'name nav theme';
   align-items: center;
+  height: var(--header);
   column-gap: var(--space-m);
   padding: var(--space-s) var(--page-pad);
-  background: var(--court);
   color: var(--line);
 }
 

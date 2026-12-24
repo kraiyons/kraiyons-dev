@@ -1,5 +1,7 @@
 import type { NextPage } from 'next';
 import Head from 'next/head';
+import Board from '../components/Board';
+import Whiteboard from '../components/Board/Whiteboard';
 import Header from '../components/Header';
 import About from '../components/sections/About';
 import Contact from '../components/sections/Contact';
@@ -16,15 +18,21 @@ const Home: NextPage = () => {
         <title>{site.meta.title}</title>
         <meta name="description" content={site.meta.description} />
       </Head>
-      <Header />
-      <main id="main" tabIndex={-1}>
-        <Hero />
-        <About />
-        <Services />
-        <Work />
-        <Next />
-        <Contact />
-      </main>
+      {/* One stacking context for the page, so the board can run behind all of it. */}
+      <div style={{ position: 'relative', isolation: 'isolate', overflow: 'clip' }}>
+        <Board />
+        <Header />
+        <main id="main" tabIndex={-1}>
+          <Hero />
+          <Whiteboard>
+            <About />
+            <Services />
+            <Work />
+            <Next />
+          </Whiteboard>
+          <Contact />
+        </main>
+      </div>
     </>
   );
 };

@@ -16,6 +16,8 @@ export interface CardBack {
 export interface Service {
   title: string;
   text: string;
+  /** The play that ends at this row, and what it does, in the coach's hand. */
+  play: { name: string; note: string };
 }
 
 export interface SiteContent {
@@ -30,6 +32,8 @@ export interface SiteContent {
     kana: string;
   };
   cardBacks: CardBack[];
+  /** Notes written on the board in marker. */
+  notes: { about: string; next: string; contact: string };
   about: { id: string; title: string; paragraphs: string[] };
   services: { id: string; title: string; intro: string; items: Service[] };
   work: {
@@ -98,6 +102,11 @@ export const site: SiteContent = {
       href: '#next',
     },
   ],
+  notes: {
+    about: '13, one on one',
+    next: 'fill every lane',
+    contact: 'wide open',
+  },
   about: {
     id: 'about',
     title: 'About',
@@ -116,14 +125,17 @@ export const site: SiteContent = {
       {
         title: 'Agentic AI',
         text: 'Agents that use your tools and data to finish real tasks, with checks so you can trust what they did.',
+        play: { name: 'Cut', note: 'gets there on its own' },
       },
       {
         title: 'Product builds',
         text: 'From rough idea to a working product people can use, designed and engineered end to end.',
+        play: { name: 'Pass', note: 'lands in your hands' },
       },
       {
         title: 'Technical partnership',
         text: 'Help deciding what to build, what to skip and how to get your team there.',
+        play: { name: 'Screen', note: 'frees your team up' },
       },
     ],
   },

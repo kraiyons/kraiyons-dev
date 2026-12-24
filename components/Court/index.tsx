@@ -12,6 +12,8 @@ export type CourtOptions = {
   onMake: () => void;
   /** Cancels any agent run and ignores input, e.g. while the court is hidden. */
   paused: boolean;
+  /** Told when a drag, shot or agent run starts and ends. Must not change between renders. */
+  onBusy?: (busy: boolean) => void;
 };
 
 export type CourtParts = {
@@ -24,7 +26,7 @@ export type CourtParts = {
 
 type Note = { id: number; text: string; passing: boolean };
 
-export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
+export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
   const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const grabRef = useRef<HTMLDivElement>(null);
@@ -54,9 +56,10 @@ export function useCourt({ onMake, paused }: CourtOptions): CourtParts {
         announce: setAim,
         callout: setCallout,
         make: () => makeRef.current(),
+        busy: (busy) => onBusy?.(busy),
       }),
     );
-  }, []);
+  }, [onBusy]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

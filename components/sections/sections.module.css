@@ -1,97 +1,126 @@
 .section {
   position: relative;
-  padding: var(--space-xl) 0;
-  margin-inline: var(--page-pad);
+  padding: var(--space-xl) var(--page-pad);
   scroll-margin-top: var(--space-s);
 }
 
-/* Each section ends on a baseline. */
-.section + .section {
-  border-top: var(--rule) solid var(--ink);
+/* Words sit in front of the drawing. */
+.section > :not(svg),
+.contact > :not(svg) {
+  position: relative;
+  z-index: 2;
 }
 
-.about,
-.services,
-.work,
-.next {
+.section h2 {
+  font-size: var(--text-2xl);
+}
+
+/* About */
+.about {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-m);
-  align-content: start;
+}
+
+.aboutStage {
+  left: 0;
+  top: calc(var(--space-xl) + 2.25rem);
+  width: 100%;
+}
+
+.about .aboutNote {
+  position: absolute;
+  top: calc(var(--space-xl) + 2.25rem + 62vw);
+  left: 27vw;
 }
 
 .prose {
   display: grid;
-  gap: var(--space-s);
+  gap: var(--space-m);
+  margin-top: 80vw;
 }
 
-.work {
-  container-type: inline-size;
+.prose p:first-child {
+  font-size: clamp(1.4375rem, 1.1rem + 1.3vw, 2rem);
+  font-weight: 500;
+  line-height: 1.32;
 }
 
-.lead {
-  max-width: 32ch;
-  font-size: var(--text-l);
-  line-height: 1.4;
+/* Services */
+.services {
+  display: grid;
+  gap: var(--space-m);
 }
 
-.circle,
-.arc {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: var(--rule);
-  pointer-events: none;
+.intro {
+  max-width: 26ch;
+  font-size: clamp(1.4375rem, 1.1rem + 1.3vw, 2rem);
+  font-weight: 500;
+  line-height: 1.32;
 }
 
-.circle path,
-.arc path {
-  vector-effect: non-scaling-stroke;
-}
-
-.circle {
-  position: absolute;
-  top: 0;
-  right: 8%;
-  width: clamp(6rem, 16vw, 13rem);
-}
-
-/* Only shown where it clears the words. */
-.arc {
-  display: none;
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: min(17rem, 18vw);
-}
-
-@media (min-width: 75rem) {
-  .arc {
-    display: block;
-  }
+/* No z-index here: the drawing goes behind the words and the rows in front. */
+.section > .options {
+  position: relative;
+  z-index: auto;
 }
 
 .list {
-  border-top: 1px solid var(--quiet);
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-auto-rows: 1fr;
+  border-top: 3px solid var(--ink);
 }
 
 .list li {
   display: grid;
-  gap: var(--space-xs) var(--space-m);
+  align-content: start;
+  gap: var(--space-s) var(--space-m);
   padding-block: var(--space-m);
-  border-bottom: 1px solid var(--quiet);
+  border-bottom: 3px solid var(--ink);
 }
 
-.list li p {
-  color: var(--quiet);
+.list li > div {
+  min-height: 6rem;
+  padding-right: 11rem;
+}
+
+.list h3 {
+  font-size: var(--text-l);
+}
+
+.play {
+  padding-block: 0.25rem;
+  color: var(--ink);
+  text-align: left;
+}
+
+.play:disabled {
+  cursor: default;
+}
+
+.servicesStage {
+  top: 0;
+  right: 0;
+  height: 100%;
+}
+
+/* Work */
+.workStage {
+  left: 0;
+  top: calc(var(--space-xl) + 2rem);
+  width: 100%;
 }
 
 .project {
   max-width: none;
+  margin-top: 82vw;
   font-family: var(--font-display);
-  font-size: min(7rem, 8cqi);
+  font-size: calc((100vw - 2 * var(--page-pad)) * 0.082);
   font-weight: 900;
   font-stretch: 135%;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .project a {
@@ -104,45 +133,117 @@
   text-decoration-color: currentColor;
 }
 
+/* The ball has landed here and is the dot for now. */
+.dot[data-home] {
+  color: transparent;
+}
+
+.detail {
+  display: grid;
+  gap: var(--space-s) var(--space-l);
+  margin-top: var(--space-m);
+}
+
+.lead,
 .more {
+  font-size: var(--text-l);
+  line-height: 1.4;
+}
+
+.lead {
+  font-weight: 700;
+}
+
+.more {
+  max-width: 44ch;
   color: var(--quiet);
 }
 
-.goals {
-  position: relative;
-  display: grid;
-  gap: var(--space-s);
-  font-family: var(--font-display);
-  font-size: var(--text-l);
-  font-weight: 700;
-  font-stretch: 120%;
-  line-height: 1.2;
+/* Next */
+.next {
+  padding-bottom: calc(var(--space-xl) * 0.8);
 }
 
+.next h2 {
+  max-width: 14ch;
+}
+
+.nextStage {
+  position: relative;
+  display: block;
+  width: calc(100% + 2 * var(--page-pad));
+  margin-inline: calc(-1 * var(--page-pad));
+}
+
+.goals {
+  display: grid;
+  margin-top: var(--space-m);
+  font-family: var(--font-display);
+  font-size: var(--text-l);
+  font-weight: 800;
+  font-stretch: 120%;
+  line-height: 1.15;
+}
+
+.goals li {
+  padding-block: 0.875rem;
+  border-top: 3px solid var(--ink);
+}
+
+/* Contact */
 .contact {
-  --focus: var(--line);
+  position: relative;
   display: grid;
   justify-items: start;
+  align-content: center;
   gap: var(--space-m);
+  overflow: clip;
   padding: var(--space-xl) var(--page-pad);
+  scroll-margin-top: 0;
+}
+
+.contact::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0;
   background: var(--court);
-  color: var(--line);
-  border-top: 6px solid var(--line);
-  scroll-margin-top: var(--space-s);
+  border-top: 11px solid var(--line);
 }
 
 .contact h2 {
-  max-width: 22ch;
-  font-size: var(--text-2xl);
+  max-width: 12ch;
+  font-size: clamp(2.125rem, 1.2rem + 4.4vw, 5.5rem);
 }
 
-.contact p {
-  font-size: var(--text-l);
+.ask {
+  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem);
+}
+
+.contact > .reply {
+  z-index: auto;
+  width: 100%;
 }
 
 .email {
+  position: relative;
+  z-index: 2;
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+
+.contact .contactStage {
+  position: relative;
+  display: block;
+  width: calc(100% + 2 * var(--page-pad));
+  margin: var(--space-s) calc(-1 * var(--page-pad)) 0;
+}
+
+.contactNote {
+  position: absolute;
+  z-index: 2;
+  top: calc(4rem + 39vw);
+  left: 12vw;
 }
 
 .linkedin {
@@ -150,33 +251,160 @@
   font-weight: 700;
 }
 
+@media (max-width: 59.99rem) {
+  .contact .contactStage[data-shape='wide'],
+  .nextStage[data-shape='wide'] {
+    display: none;
+  }
+}
+
 @media (min-width: 60rem) {
-  .about,
-  .services,
-  .next {
-    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+  .contact .contactStage[data-shape='narrow'],
+  .nextStage[data-shape='narrow'] {
+    display: none;
+  }
+
+  .about {
+    grid-template-columns: minmax(0, 41fr) minmax(0, 59fr);
     column-gap: var(--space-l);
+    align-items: center;
+    min-height: 60vw;
+    padding-block: calc(var(--space-xl) * 1.2);
+  }
+
+  .about h2 {
+    align-self: start;
+  }
+
+  .aboutStage {
+    top: 0;
+    width: 40%;
+  }
+
+  .about .aboutNote {
+    top: 47.5vw;
+    left: 4vw;
   }
 
   .prose {
+    grid-column: 2;
+    margin-top: 0;
     font-size: var(--text-l);
     line-height: 1.5;
   }
 
   .prose p {
-    max-width: 52ch;
+    max-width: 50ch;
   }
 
-  .services .lead,
-  .list {
+  .prose p:first-child {
+    max-width: 36ch;
+  }
+
+  .services {
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    gap: var(--space-l);
+  }
+
+  .options {
     grid-column: 2;
   }
 
-  .services h2 {
-    grid-row: 1 / span 2;
+  .servicesStage {
+    right: 100%;
+  }
+
+  .list li > div {
+    min-height: 0;
+    padding-right: 0;
   }
 
   .list li {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    min-height: 13.25rem;
+  }
+
+  .list h3 {
+    font-size: var(--text-xl);
+  }
+
+  .list li > p {
+    font-size: var(--text-l);
+    line-height: 1.4;
+  }
+
+  .workStage {
+    top: calc(var(--space-xl) - 1rem);
+  }
+
+  .project {
+    margin-top: 34vw;
+  }
+
+  .detail {
+    grid-template-columns: auto 1fr;
+    justify-content: start;
+  }
+
+  .nextStage {
+    margin-top: -6rem;
+  }
+
+  .next h2 {
+    max-width: none;
+  }
+
+  /* Each goal stands at the mouth of its lane. */
+  .goals {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-top: 0;
+    font-size: clamp(1.0625rem, 1.55vw, 1.75rem);
+  }
+
+  .goals li {
+    position: relative;
+    padding: 1.25rem 1.5rem 2.5rem 0;
+    border: 0;
+  }
+
+  .contact {
+    min-height: 54rem;
+  }
+
+  .contact > .reply {
+    width: auto;
+  }
+
+  .contact .contactStage {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 1180px;
+    margin: 0;
+    transform: translateY(-55.3%);
+  }
+
+  .contactNote {
+    top: 10.75rem;
+    left: calc(100% + 6rem);
+    white-space: nowrap;
+  }
+}
+
+/* Shorter rows here, so the play beside them still fits its column. */
+@media (min-width: 60rem) and (max-width: 79.99rem) {
+  .list li {
+    gap: var(--space-s);
+    min-height: 10.75rem;
+    padding-block: var(--space-s);
+  }
+
+  .list h3 {
+    font-size: var(--text-l);
+  }
+
+  .list li > p {
+    font-size: var(--text-m);
   }
 }

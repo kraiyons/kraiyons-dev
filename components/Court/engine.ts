@@ -21,6 +21,8 @@ export type EngineEvents = {
   announce: (text: string) => void;
   callout: (shown: ShownCallout | null) => void;
   make: () => void;
+  /** A drag, a shot or an agent run has started or ended. */
+  busy: (busy: boolean) => void;
 };
 
 /** `key` is new for every showing. `leaving` is set for the exit. */
@@ -110,6 +112,7 @@ export class CourtEngine {
   private last = 0;
   private spare = 0;
   private reduced = false;
+  private busy = false;
 
   constructor(events: EngineEvents) {
     this.events = events;
@@ -665,6 +668,11 @@ export class CourtEngine {
   }
 
   private render() {
+    const busy = !this.paused && (this.dragFrom !== null || this.phase !== 'ready' || this.agentOn);
+    if (busy !== this.busy) {
+      this.busy = busy;
+      this.events.busy(busy);
+    }
     const ctx = this.canvas?.getContext('2d');
     const { camera, palette } = this;
     if (!ctx || !camera || !palette) return;

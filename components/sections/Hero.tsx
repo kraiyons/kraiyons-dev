@@ -1,17 +1,20 @@
+import Stage from '../Board/Stage';
 import PlayerCard from '../PlayerCard';
 import { site } from '../../lib/content';
-import CourtLines from './CourtLines';
 import styles from './Hero.module.css';
 
 export default function Hero() {
   const { headline, sub, button } = site.hero;
   return (
-    <div className={styles.hero}>
-      <h1 className={styles.headline}>{headline}</h1>
+    <div className={`painted ${styles.hero}`} data-court="hero">
+      <h1 className={styles.headline} data-calm>
+        {headline}
+      </h1>
       <div className={styles.card}>
-        <PlayerCard ground={<CourtLines className={styles.lines} />} />
+        <Stage scene="hero" className={styles.stage} />
+        <PlayerCard />
       </div>
-      <div className={styles.intro}>
+      <div className={styles.intro} data-calm>
         <p>{sub}</p>
         <a className="button" href={button.href}>
           {button.label}
