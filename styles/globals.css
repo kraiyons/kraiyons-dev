@@ -107,6 +107,13 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Phones flash the nearest focusable box, which can be a whole section. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: rgb(242 121 43 / 0.25);
 }
 
 @media (prefers-reduced-motion: no-preference) {

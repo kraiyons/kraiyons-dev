@@ -6,6 +6,11 @@
   min-height: 240px;
   overflow: hidden;
   background: var(--sky);
+  cursor: grab;
+}
+
+.court:active {
+  cursor: grabbing;
 }
 
 .canvas {
@@ -15,36 +20,14 @@
   height: 100%;
 }
 
-/* Lies over the flat court, which keeps the focus and the keys. */
-.depth {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.depth canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  animation: arrive 0.3s;
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-  }
-}
-
-.canvas:focus-visible,
-.canvas:focus-visible + .depth {
+.canvas:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -5px;
 }
 
 /* The picture takes the knock too, for the biggest callouts. */
 @media (prefers-reduced-motion: no-preference) {
-  .jolt,
-  .jolt + .depth {
+  .jolt {
     animation: jolt 0.32s linear 0.2s;
   }
 }
@@ -59,21 +42,6 @@
   70% {
     transform: translate(-0.4%, -0.3%) scale(1.012);
   }
-}
-
-/* The only part of the court that claims touch gestures. */
-.grab {
-  position: absolute;
-  border-radius: 50%;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-.grab:active {
-  cursor: grabbing;
 }
 
 .hidden {
@@ -119,6 +87,13 @@
   color: var(--quiet);
   font-size: var(--text-s);
   line-height: 1.4;
+}
+
+/* Phones have no arrow keys to use. */
+@media (hover: none) and (pointer: coarse) {
+  .keys {
+    display: none;
+  }
 }
 
 .notes {
