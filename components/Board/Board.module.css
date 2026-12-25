@@ -30,6 +30,16 @@
   transition: opacity 0.25s;
 }
 
+/* Touch: carried by the page, with a quarter screen to spare each way. See Board3D. */
+@media (hover: none) and (pointer: coarse) {
+  .canvas {
+    position: absolute;
+    height: 150vh;
+    height: 150lvh;
+    will-change: transform;
+  }
+}
+
 .canvas canvas {
   width: 100%;
   height: 100%;
