@@ -7,9 +7,12 @@ import {
   DT, GRAVITY, MAX_ANGLE, MIN_ANGLE, RELEASE, assist, launch, nextHoop, step, velocity,
 } from '../../lib/game/physics.ts';
 import type { Ball, Hoop, Outcome, Shot } from '../../lib/game/physics.ts';
+import { makeCamera } from '../../lib/game/view.ts';
+import type { Camera } from '../../lib/game/view.ts';
 import { subscribeTheme } from '../../lib/theme.ts';
-import { draw, makeCamera } from './draw.ts';
-import type { Camera, Palette, Point } from './draw.ts';
+import type { Court3D } from './court3d.ts';
+import { draw } from './draw.ts';
+import type { Palette, Point, Scene } from './draw.ts';
 import { cheerPose, heldPose, mixPose, poseGap, releasePose, restPose } from './player.ts';
 import type { Pose } from './player.ts';
 
@@ -106,6 +109,8 @@ export class CourtEngine {
 
   private canvas: HTMLCanvasElement | null = null;
   private grab: HTMLElement | null = null;
+  /** Draws instead of the flat canvas while there is one. */
+  private stage: Court3D | null = null;
   private camera: Camera | null = null;
   private palette: Palette | null = null;
   private frame = 0;
@@ -141,10 +146,12 @@ export class CourtEngine {
       canvas.height = Math.round(h * dpr);
       canvas.getContext('2d')?.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.camera = makeCamera(w, h);
+      this.stage?.resize(this.camera);
       this.render();
     };
     const theme = () => {
       this.readPalette(wrap);
+      this.stage?.colour(this.palette!);
       this.render();
     };
 
@@ -174,6 +181,16 @@ export class CourtEngine {
       this.canvas = null;
       this.grab = null;
     };
+  }
+
+  /** Hand the drawing to the 3D court, or take it back with null. */
+  setStage(stage: Court3D | null) {
+    this.stage = stage;
+    if (stage && this.camera && this.palette) {
+      stage.resize(this.camera);
+      stage.colour(this.palette);
+    }
+    this.render();
   }
 
   setPaused(paused: boolean) {
@@ -709,7 +726,7 @@ export class CourtEngine {
       grab.style.top = `${camera.y(spot.ballY - 0.14) - size / 2}px`;
     }
 
-    draw(ctx, camera, palette, {
+    const scene: Scene = {
       hoop: this.hoop,
       ball: at,
       rotation: this.rotation,
@@ -721,6 +738,8 @@ export class CourtEngine {
       preview,
       trace: this.trace,
       mark: this.mark,
-    });
+    };
+    if (this.stage) this.stage.draw(scene);
+    else draw(ctx, camera, palette, scene);
   }
 }

@@ -1,6 +1,7 @@
 // Everything painted on the court canvas. Flat, printed-card shapes only.
 import { BALL_R, BOARD_ABOVE, BOARD_BELOW, BOARD_GAP, RIM_R } from '../../lib/game/physics.ts';
 import type { Hoop } from '../../lib/game/physics.ts';
+import type { Camera } from '../../lib/game/view.ts';
 import { figure } from './player.ts';
 import type { Pose } from './player.ts';
 
@@ -19,29 +20,6 @@ export type Palette = {
 /** Ball seams and outlines stay navy in both themes. */
 const NAVY = '#10203d';
 const TAU = Math.PI * 2;
-
-/** The slice of the world that must always be on screen, in metres. */
-const VIEW = { left: -0.85, right: 6.7, floor: 0.7, top: 4.7 };
-
-export type Camera = {
-  w: number;
-  h: number;
-  scale: number;
-  originX: number;
-  groundY: number;
-  x: (m: number) => number;
-  y: (m: number) => number;
-};
-
-export function makeCamera(w: number, h: number): Camera {
-  const width = VIEW.right - VIEW.left;
-  const scale = Math.min(w / width, h / (VIEW.floor + VIEW.top));
-  const originX = (w - width * scale) / 2 - VIEW.left * scale;
-  // Spare height on tall screens goes mostly to the sky, a little to the floor.
-  const spare = h - (VIEW.floor + VIEW.top) * scale;
-  const groundY = h - VIEW.floor * scale - spare * 0.28;
-  return { w, h, scale, originX, groundY, x: (m) => originX + m * scale, y: (m) => groundY - m * scale };
-}
 
 export type Scene = {
   hoop: Hoop;

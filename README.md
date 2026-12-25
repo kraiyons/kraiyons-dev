@@ -27,3 +27,10 @@ The page runs on a coach's board that plays one possession as you scroll. `lib/b
 - `components/Board/world.ts` draws it with three.js once the page is idle, and only renders when something moves.
 
 Mark text that the drawing should keep clear of with `data-calm`.
+
+## The game
+
+`components/Court/engine.ts` runs the shooting game in side view, in metres, on the physics and the agent in `lib/game/`. It hands each picture to one of two drawings:
+
+- `components/Court/draw.ts` paints it flat on a canvas. It shows first, and stays in the same cases as the still board.
+- `components/Court/court3d.ts` draws it as a small stage set with three.js. The guard is in `figurine.ts`, the court and the estate in `set.ts`. The ball flies in the plane of the card's window (`lib/game/view.ts`), so it is at the same pixel in both, wherever the eye is.
