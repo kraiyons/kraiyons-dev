@@ -5,7 +5,7 @@ import type { Outcome, Shot } from './physics.ts';
 export type CalloutId =
   | 'high-angle' | 'laser'
   | 'net' | 'bank' | 'roll' | 'in-and-out' | 'brick' | 'airball'
-  | 'first-try' | 'clutch' | 'teamwork' | 'heating-up' | 'heat-check' | 'lucky-13';
+  | 'first-try' | 'clutch' | 'teamwork' | 'heating-up' | 'heat-check' | 'lucky-13' | 'streak-beaten';
 
 export type CalloutInfo = {
   /** Read out by screen readers. The drawn lettering is the same words in capitals. */
@@ -31,6 +31,7 @@ export const CALLOUTS: Record<CalloutId, CalloutInfo> = {
   'heating-up': { text: 'Heating up', sound: 'ゴゴゴ', tier: 2 },
   'heat-check': { text: 'Heat check', sound: 'ドドド', tier: 3 },
   'lucky-13': { text: 'Lucky 13', sound: 'ドン', tier: 3 },
+  'streak-beaten': { text: 'Streak beaten', sound: 'ドドン', tier: 3 },
 };
 
 /** Seconds each tier stays up, entrance and exit included. */
@@ -73,10 +74,12 @@ export type Result = {
   handedBack: boolean;
   /** The agent's first guess at a new hoop, which is meant to miss. */
   opening: boolean;
+  /** Someone else's streak that the visitor was dared to beat and has not yet. */
+  goal?: number | null;
 };
 
 export function resultCallout(result: Result): CalloutId | null {
-  const { by, visit, tookOver, handedBack, opening } = result;
+  const { by, visit, tookOver, handedBack, opening, goal } = result;
   const { made, touched, missBy } = result.outcome;
 
   if (!made) {
@@ -86,6 +89,7 @@ export function resultCallout(result: Result): CalloutId | null {
   }
 
   if (by === 'user') {
+    if (goal && visit.streak > goal) return 'streak-beaten';
     if (visit.makes === 13) return 'lucky-13';
     if (visit.shots === 1) return 'first-try';
     if (tookOver) return 'clutch';

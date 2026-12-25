@@ -67,6 +67,14 @@ test("the visitor's story never lands on the agent, nor the other way round", ()
   assert.equal(resultCallout(shot({ handedBack: true, outcome: outcome(false, 'rim', 0.5) })), 'brick');
 });
 
+test('passing the streak on the link beats every other story', () => {
+  const visit = { shots: 13, makes: 13, streak: 13 };
+  assert.equal(resultCallout(shot({ visit, goal: 12 })), 'streak-beaten');
+  assert.equal(resultCallout(shot({ visit, goal: 13 })), 'lucky-13');
+  assert.equal(resultCallout(shot({ visit, goal: null })), 'lucky-13');
+  assert.equal(resultCallout(shot({ visit, goal: 12, by: 'agent' })), 'net');
+});
+
 test('a miss ends the streak but keeps the totals', () => {
   const visit = [true, true, false, true].reduce(tally, NEW_VISIT);
   assert.deepEqual(visit, { shots: 4, makes: 3, streak: 1 });

@@ -34,3 +34,5 @@ Mark text that the drawing should keep clear of with `data-calm`.
 
 - `components/Court/draw.ts` paints it flat on a canvas. It shows first, and stays in the same cases as the still board.
 - `components/Court/court3d.ts` draws it as a small stage set with three.js. The guard is in `figurine.ts`, the court and the estate in `set.ts`. The ball flies in the plane of the card's window (`lib/game/view.ts`), so it is at the same pixel in both, wherever the eye is.
+
+Under the card, `Loop.tsx` shows the agent's own numbers as it plans, shoots, measures and adjusts (`lib/game/loop.ts`), and `Score.tsx` the visitor's baskets in a row (`lib/game/streak.ts`). The best streak stays in the browser's local storage. `/?streak=5` on the address is a dare to beat 5; the number is whatever the link says and is not checked.
