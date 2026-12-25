@@ -15,36 +15,14 @@
   height: 100%;
 }
 
-/* Lies over the flat court, which keeps the focus and the keys. */
-.depth {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.depth canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  animation: arrive 0.3s;
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-  }
-}
-
-.canvas:focus-visible,
-.canvas:focus-visible + .depth {
+.canvas:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -5px;
 }
 
 /* The picture takes the knock too, for the biggest callouts. */
 @media (prefers-reduced-motion: no-preference) {
-  .jolt,
-  .jolt + .depth {
+  .jolt {
     animation: jolt 0.32s linear 0.2s;
   }
 }

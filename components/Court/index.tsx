@@ -31,7 +31,6 @@ type Note = { id: number; text: string; passing: boolean };
 export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
   const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const holderRef = useRef<HTMLDivElement>(null);
   const grabRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const makeRef = useRef(onMake);
@@ -74,14 +73,14 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
 
   // The court in three dimensions takes over from the flat one when it is ready.
   useEffect(() => {
-    const holder = holderRef.current;
-    if (!engine || !wrap || !holder || !live) return;
+    const canvas = canvasRef.current;
+    if (!engine || !wrap || !canvas || !live) return;
     let stage: Court3D | null = null;
     let gone = false;
     import('./court3d.ts')
       .then(({ Court3D }) => {
         if (gone) return;
-        stage = new Court3D(holder, onLost);
+        stage = new Court3D(canvas, onLost);
         engine.setStage(stage);
       })
       .catch(() => engine.setStage(null)); // Offline, or no context to be had. The flat court stays.
@@ -139,7 +138,6 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
         onKeyDown={onKeyDown}
         onBlur={() => engine?.blur()}
       />
-      <div ref={holderRef} className={styles.depth} aria-hidden="true" />
       <div
         ref={grabRef}
         className={styles.grab}

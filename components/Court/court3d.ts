@@ -32,7 +32,8 @@ const rgb = (value: string): RGB => {
 const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t) as RGB;
 
 export class Court3D {
-  private holder: HTMLElement;
+  /** The canvas on the page. Browsers flicker when a WebGL canvas turns over with the card, so ours stays off the page and is copied. */
+  private holder: HTMLCanvasElement;
   private canvas = document.createElement('canvas');
   private renderer: WebGLRenderer;
   private stage = new Stage();
@@ -63,11 +64,13 @@ export class Court3D {
   private queued = false;
   private frame = 0;
   private last = 0;
+  /** How far it has faded in over the flat court, from 0 to 1. */
+  private arrived = 0;
   private observer: IntersectionObserver;
   private onLost: () => void;
 
   /** Throws if there is no WebGL after all. */
-  constructor(holder: HTMLElement, onLost: () => void) {
+  constructor(holder: HTMLCanvasElement, onLost: () => void) {
     this.holder = holder;
     this.onLost = onLost;
     this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
@@ -137,7 +140,7 @@ void main() {
     this.observer = new IntersectionObserver(([entry]) => {
       this.seen = entry.isIntersecting;
       this.ask();
-    });
+    }, { rootMargin: '100px' });
     this.observer.observe(holder);
   }
 
@@ -211,7 +214,6 @@ void main() {
     this.caster.dispose();
     this.renderer.dispose();
     if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss();
-    this.canvas.remove();
   }
 
   /** One picture at the end of whatever is running now, however often it is asked for. */
@@ -272,9 +274,15 @@ void main() {
     renderer.setClearColor(sky, alpha);
     this.shared.uShadow.value = this.shadows.texture;
     renderer.render(this.stage, this.camera);
-    if (!this.canvas.isConnected) this.holder.append(this.canvas);
 
-    if (moving) this.follow();
+    // In the same task, while the picture is still there to copy.
+    const page = this.holder.getContext('2d')!;
+    this.arrived = Math.min(1, this.arrived + dt / 0.25);
+    page.globalAlpha = this.arrived < 1 ? 0.3 : 1;
+    page.drawImage(this.canvas, 0, 0, view.w, view.h);
+    page.globalAlpha = 1;
+
+    if (moving || this.arrived < 1) this.follow();
   }
 
   /** Once more in the next frame, unless the game draws that one itself. */
