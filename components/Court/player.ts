@@ -91,7 +91,7 @@ export const cheerPose: Pose = {
   heel: 0.5,
 };
 
-type XY = { x: number; y: number };
+export type XY = { x: number; y: number };
 type Part = { path: Path2D; fill: string };
 
 const at = (x: number, y: number): XY => ({ x, y });
@@ -101,7 +101,7 @@ const lerp = (a: XY, b: XY, t: number) => at(mixNumber(a.x, b.x, t), mixNumber(a
  * Two-bone IK. `side` picks which way the middle joint bends, looking from the
  * root towards the target: 1 to the left (knees), -1 to the right (elbows).
  */
-function bend(root: XY, target: XY, a: number, b: number, side: 1 | -1) {
+export function bend(root: XY, target: XY, a: number, b: number, side: 1 | -1) {
   const dx = target.x - root.x;
   const dy = target.y - root.y;
   const d = Math.min(a + b - 0.001, Math.max(Math.abs(a - b) + 0.001, Math.hypot(dx, dy)));

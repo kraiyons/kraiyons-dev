@@ -110,14 +110,14 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-export const BALL_FRAGMENT = /* glsl */ `
-${COMMON}
+/** The ball on the board and the one in the game. Needs uSkin and uSeam. */
+export const BALL_SKIN = /* glsl */ `
 uniform vec3 uSkin;
 uniform vec3 uSeam;
 varying vec3 vAt;
 varying vec3 vNormal;
 float seam(float d, float w) { float f = fwidth(d); return 1.0 - smoothstep(w - f, w + f, abs(d)); }
-void main() {
+vec3 skin() {
   vec3 p = normalize(vAt);
   vec3 n = normalize(vNormal);
   float lit = dot(n, normalize(vec3(-0.45, 0.6, 0.75)));
@@ -126,5 +126,12 @@ void main() {
   float s = max(seam(p.x, 0.05), seam(p.y, 0.05));
   s = max(s, seam(abs(p.x) - 0.42 - 0.62 * p.y * p.y, 0.055));
   s = max(s, 1.0 - smoothstep(0.24, 0.34, n.z));
-  gl_FragColor = vec4(mix(color, uSeam, s), uAlpha * mix(0.25, 1.0, calm()));
+  return mix(color, uSeam, s);
+}`;
+
+export const BALL_FRAGMENT = /* glsl */ `
+${COMMON}
+${BALL_SKIN}
+void main() {
+  gl_FragColor = vec4(skin(), uAlpha * mix(0.25, 1.0, calm()));
 }`;

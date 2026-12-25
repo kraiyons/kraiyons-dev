@@ -3,7 +3,9 @@ import type { KeyboardEvent, PointerEvent, ReactElement } from 'react';
 
 import { CourtEngine } from './engine.ts';
 import type { AgentState, ShownCallout } from './engine.ts';
+import type { Court3D } from './court3d.ts';
 import { CALLOUTS } from '../../lib/game/callouts.ts';
+import { useLive } from '../Board/useLive';
 import Callout from './Callout.tsx';
 import styles from './Court.module.css';
 
@@ -29,6 +31,7 @@ type Note = { id: number; text: string; passing: boolean };
 export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
   const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const holderRef = useRef<HTMLDivElement>(null);
   const grabRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const makeRef = useRef(onMake);
@@ -38,6 +41,7 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
   const [aim, setAim] = useState('');
   const [callout, setCallout] = useState<ShownCallout | null>(null);
   const [engine, setEngine] = useState<CourtEngine | null>(null);
+  const [live, onLost] = useLive();
 
   useEffect(() => {
     makeRef.current = onMake;
@@ -67,6 +71,27 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
     if (!engine || !wrap || !canvas || !grab) return;
     return engine.attach(wrap, canvas, grab);
   }, [engine, wrap]);
+
+  // The court in three dimensions takes over from the flat one when it is ready.
+  useEffect(() => {
+    const holder = holderRef.current;
+    if (!engine || !wrap || !holder || !live) return;
+    let stage: Court3D | null = null;
+    let gone = false;
+    import('./court3d.ts').then(
+      ({ Court3D }) => {
+        if (gone) return;
+        stage = new Court3D(holder, onLost);
+        engine.setStage(stage);
+      },
+      () => {}, // Offline, say. The flat court stays.
+    );
+    return () => {
+      gone = true;
+      engine.setStage(null);
+      stage?.dispose();
+    };
+  }, [engine, wrap, live, onLost]);
 
   useEffect(() => {
     engine?.setPaused(paused);
@@ -115,6 +140,7 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
         onKeyDown={onKeyDown}
         onBlur={() => engine?.blur()}
       />
+      <div ref={holderRef} className={styles.depth} aria-hidden="true" />
       <div
         ref={grabRef}
         className={styles.grab}
