@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent, ReactElement } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 
 import { CourtEngine } from './engine.ts';
 import type { AgentState, ShownCallout } from './engine.ts';
@@ -7,6 +7,7 @@ import type { Court3D } from './court3d.ts';
 import { CALLOUTS } from '../../lib/game/callouts.ts';
 import { useLive } from '../Board/useLive';
 import Callout from './Callout.tsx';
+import { pull } from './pull.ts';
 import styles from './Court.module.css';
 
 export type CourtOptions = {
@@ -31,7 +32,6 @@ type Note = { id: number; text: string; passing: boolean };
 export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
   const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const grabRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const makeRef = useRef(onMake);
   const noteId = useRef(0);
@@ -66,9 +66,13 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const grab = grabRef.current;
-    if (!engine || !wrap || !canvas || !grab) return;
-    return engine.attach(wrap, canvas, grab);
+    if (!engine || !wrap || !canvas) return;
+    const detach = engine.attach(wrap, canvas);
+    const letGo = pull(wrap, canvas, engine);
+    return () => {
+      letGo();
+      detach();
+    };
   }, [engine, wrap]);
 
   // The court in three dimensions takes over from the flat one when it is ready.
@@ -113,15 +117,6 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
     return () => observer.disconnect();
   }, [notes]);
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || !engine?.pointerDown(event.pointerId, event.clientX, event.clientY)) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) =>
-    engine?.pointerMove(event.pointerId, event.clientX, event.clientY);
-  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => engine?.pointerUp(event.pointerId, false);
-  const onPointerCancel = (event: PointerEvent<HTMLDivElement>) => engine?.pointerUp(event.pointerId, true);
   const onKeyDown = (event: KeyboardEvent<HTMLCanvasElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (engine?.key(event.key)) event.preventDefault();
@@ -138,16 +133,6 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
         onKeyDown={onKeyDown}
         onBlur={() => engine?.blur()}
       />
-      <div
-        ref={grabRef}
-        className={styles.grab}
-        aria-hidden="true"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
-        onLostPointerCapture={onPointerCancel}
-      />
       {callout && <Callout key={callout.key} id={callout.id} leaving={callout.leaving} />}
       <span className={styles.hidden} aria-live="polite">
         {aim}
@@ -163,7 +148,9 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
       <button type="button" className={styles.button} disabled={paused} onClick={() => engine?.toggleAgent()}>
         {agent === 'running' ? 'Take over' : agent === 'back' ? 'Hand it back' : 'Let the agent shoot'}
       </button>
-      <p className={styles.hint}>Drag the ball back and let go. Or use the arrow keys and space.</p>
+      <p className={styles.hint}>
+        Pull back anywhere on the court and let go.<span className={styles.keys}> Or use the arrow keys and space.</span>
+      </p>
     </div>
   );
 

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCourt } from '../Court';
 import { useTilt } from './useTilt';
+import { useTurn } from './useTurn';
 import { site } from '../../lib/content';
 import styles from './PlayerCard.module.css';
 
@@ -31,6 +32,7 @@ export default function PlayerCard() {
   const [turns, setTurns] = useState(0);
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
   const flippedRef = useRef(false);
@@ -62,8 +64,7 @@ export default function PlayerCard() {
     reset();
   };
 
-  // Runs after the commit, once the face we are heading to is no longer inert.
-  useEffect(() => {
+  useTurn(cardRef, frontRef, backRef, turns, () => {
     const target =
       focusNext.current === 'back'
         ? backRef.current
@@ -72,7 +73,7 @@ export default function PlayerCard() {
           : null;
     focusNext.current = null;
     target?.focus({ preventScroll: true });
-  }, [flipped]);
+  });
 
   const back = cardBacks[Math.max(makes - 1, 0) % cardBacks.length];
 
@@ -80,7 +81,7 @@ export default function PlayerCard() {
     <div className={styles.stage} ref={stageRef}>
       <div className={styles.scene}>
         <div className={styles.tilt} ref={tiltRef}>
-          <div className={styles.card} style={{ transform: `rotateY(${turns * 180}deg)` }}>
+          <div className={styles.card} ref={cardRef}>
           <div className={styles.face} ref={frontRef} inert={flipped}>
             <div className={styles.window}>{canvas}</div>
             <Plate />

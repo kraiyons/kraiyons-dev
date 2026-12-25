@@ -20,7 +20,6 @@
 /* Leans towards the pointer. See useTilt. */
 .tilt {
   transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transform-style: preserve-3d;
   transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
@@ -49,8 +48,6 @@
 .card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  transform-style: preserve-3d;
-  transition: transform 0.8s cubic-bezier(0.45, 0.05, 0.2, 1);
 }
 
 .face {
@@ -69,12 +66,24 @@
   background: var(--line);
   color: var(--on-paint);
   box-shadow: 0 1.5rem 3rem -1rem rgb(4 14 36 / 0.55);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+}
+
+/* Focus comes here by itself after a basket: nothing to point out. */
+.back:focus {
+  outline: none;
+}
+
+/* A thumb held on the court must not select the words around it. */
+.face:not(.back),
+.under {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .back {
-  transform: rotateY(180deg);
+  /* useTurn shows one side at a time. */
+  visibility: hidden;
 }
 
 /* The back adds nothing to the card's height unless its own words need it. */
@@ -251,11 +260,5 @@
 @media (min-width: 60rem) {
   .stage {
     gap: 1.25rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card {
-    transition: none;
   }
 }

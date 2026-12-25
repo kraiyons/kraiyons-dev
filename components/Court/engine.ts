@@ -108,7 +108,6 @@ export class CourtEngine {
   private mark: number | null = null;
 
   private canvas: HTMLCanvasElement | null = null;
-  private grab: HTMLElement | null = null;
   /** Draws instead of the flat canvas while there is one. */
   private stage: Court3D | null = null;
   private camera: Camera | null = null;
@@ -123,9 +122,8 @@ export class CourtEngine {
     this.events = events;
   }
 
-  attach(wrap: HTMLElement, canvas: HTMLCanvasElement, grab: HTMLElement): () => void {
+  attach(wrap: HTMLElement, canvas: HTMLCanvasElement): () => void {
     this.canvas = canvas;
-    this.grab = grab;
     let alive = true;
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -179,7 +177,6 @@ export class CourtEngine {
       cancelAnimationFrame(this.frame);
       this.frame = 0;
       this.canvas = null;
-      this.grab = null;
     };
   }
 
@@ -713,17 +710,6 @@ export class CourtEngine {
       for (let t = 0.07; t <= 0.35; t += 0.04) {
         preview.push({ x: RELEASE.x + vx * t, y: RELEASE.y + vy * t - (GRAVITY * t * t) / 2 });
       }
-    }
-
-    const grab = this.grab;
-    if (grab) {
-      grab.style.display = this.paused || this.phase === 'made' ? 'none' : 'block';
-      // Over the ball and head, wherever the hands have it.
-      const spot = held ? this.targetPose() : heldPose(0);
-      const size = Math.max(84, camera.scale * 1.2);
-      grab.style.width = grab.style.height = `${size}px`;
-      grab.style.left = `${camera.x(spot.ballX - 0.05) - size / 2}px`;
-      grab.style.top = `${camera.y(spot.ballY - 0.14) - size / 2}px`;
     }
 
     const scene: Scene = {
