@@ -62,7 +62,7 @@ export default function Score({ streak, best, goal, beaten }: Props) {
             </span>
           </>
         )}
-        {goal && <span>{beaten ? `${goal} in a row, beaten` : `${goal} in a row to beat`}</span>}
+        {goal && <span>{beaten ? `Beat ${goal} in a row` : `${goal} in a row to beat`}</span>}
       </p>
       {best < LEAST ? (
         <p className={styles.how}>{hint}</p>

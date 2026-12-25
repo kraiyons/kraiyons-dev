@@ -124,7 +124,7 @@ export const site: SiteContent = {
     how: 'The agent is a small feedback loop running in your browser: shoot, measure the miss, adjust.',
     steps: { plan: 'Plan', shoot: 'Shoot', measure: 'Measure', adjust: 'Adjust' },
     line: { short: 'short', rim: 'rim', long: 'long' },
-    share: 'Beat my streak',
+    share: 'Share my streak',
     copied: 'Link copied',
   },
   about: {
