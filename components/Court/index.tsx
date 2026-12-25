@@ -78,14 +78,13 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
     if (!engine || !wrap || !holder || !live) return;
     let stage: Court3D | null = null;
     let gone = false;
-    import('./court3d.ts').then(
-      ({ Court3D }) => {
+    import('./court3d.ts')
+      .then(({ Court3D }) => {
         if (gone) return;
         stage = new Court3D(holder, onLost);
         engine.setStage(stage);
-      },
-      () => {}, // Offline, say. The flat court stays.
-    );
+      })
+      .catch(() => engine.setStage(null)); // Offline, or no context to be had. The flat court stays.
     return () => {
       gone = true;
       engine.setStage(null);

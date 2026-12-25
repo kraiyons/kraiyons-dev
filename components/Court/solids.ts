@@ -77,12 +77,12 @@ varying vec3 vAt;
 float shadow() {
   vec4 patch_ = ${GLSL_PATCH};
   float s = 0.0;
-  for (int i = 0; i < 16; i++) {
+  for (int i = 0; i < 28; i++) {
     float a = float(i) * 2.39996;
-    vec2 at = vAt.xz + vec2(cos(a), sin(a)) * 0.034 * sqrt(float(i) + 0.5);
+    vec2 at = vAt.xz + vec2(cos(a), sin(a)) * 0.03 * sqrt(float(i) + 0.5);
     s += texture2D(uShadow, (at - patch_.xy) / patch_.zw * 0.5 + 0.5).a;
   }
-  return s / 16.0;
+  return s / 28.0;
 }
 #endif
 void main() {

@@ -38,7 +38,7 @@ export class Court3D {
   private stage = new Stage();
   private camera = new PerspectiveCamera();
   private above = new OrthographicCamera();
-  private shadows = new WebGLRenderTarget(640, 384, { depthBuffer: false, minFilter: LinearFilter });
+  private shadows = new WebGLRenderTarget(320, 192, { depthBuffer: false, minFilter: LinearFilter });
   private caster = caster();
   private shared = uniforms();
   private swish = { value: { x: 0, y: 0 } };
@@ -93,7 +93,8 @@ export class Court3D {
     this.half.add(this.basket);
     add(basket(), solid, this.basket, true);
     const swaying = this.keep(toy({ ...this.shared, uSwish: this.swish }, { NET: 1 }));
-    add(net(), swaying, this.basket, true);
+    // Casts nothing: strands this thin only leave streaks.
+    add(net(), swaying, this.basket);
     this.glass = this.keep(
       new ShaderMaterial({
         uniforms: { uTint: { value: new Vector4() } },
