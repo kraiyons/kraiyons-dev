@@ -3,6 +3,8 @@ import { describe, nextShot } from '../../lib/game/agent.ts';
 import type { Attempt } from '../../lib/game/agent.ts';
 import { CALLOUTS, CALLOUT_TIME, NEW_VISIT, releaseCallout, resultCallout, tally } from '../../lib/game/callouts.ts';
 import type { CalloutId } from '../../lib/game/callouts.ts';
+import { NO_LOOP, spoken } from '../../lib/game/loop.ts';
+import type { Loop, Step } from '../../lib/game/loop.ts';
 import {
   DT, GRAVITY, MAX_ANGLE, MIN_ANGLE, RELEASE, assist, launch, nextHoop, step, velocity,
 } from '../../lib/game/physics.ts';
@@ -17,10 +19,14 @@ import { cheerPose, heldPose, mixPose, poseGap, releasePose, restPose } from './
 import type { Pose } from './player.ts';
 
 export type EngineEvents = {
-  /** A passing note is only true until the next one, which replaces it. */
-  note: (text: string, passing?: boolean) => void;
+  /** A passing note is only true until the next one, which replaces it. `aside` is only read out. */
+  note: (text: string, passing?: boolean, aside?: string) => void;
   clearNotes: () => void;
   agent: (state: AgentState) => void;
+  /** The agent has moved on to another step. */
+  loop: (loop: Loop) => void;
+  /** The visitor's baskets in a row, after each of their shots. */
+  streak: (streak: number) => void;
   announce: (text: string) => void;
   callout: (shown: ShownCallout | null) => void;
   make: () => void;
@@ -50,6 +56,8 @@ const CALLOUT_EXIT = 0.16;
 const CALLOUT_LEAST = 0.6;
 /** The card turns this soon after the swish at the latest. */
 const MAKE_BY = 1.65;
+/** How long the agent looks at a miss before it says what it will change. */
+const LOOK_TIME = 0.45;
 /** Falling this far below the rim, a ball has missed and cannot touch anything. */
 const MISSED_BELOW = 0.6;
 
@@ -84,9 +92,12 @@ export class CourtEngine {
   private history: Attempt[] = [];
   private shotBy: 'agent' | 'user' = 'user';
   private plan = '';
+  private loop: Loop = NO_LOOP;
 
   /** The visitor's own shooting, for as long as the page is open. */
   private visit = NEW_VISIT;
+  /** A streak to beat, until it is beaten. */
+  private goal: number | null = null;
   /** At this hoop: someone took over from the agent, or gave the ball back to it. */
   private tookOver = false;
   private handedBack = false;
@@ -190,6 +201,10 @@ export class CourtEngine {
     this.render();
   }
 
+  setGoal(goal: number | null) {
+    this.goal = goal;
+  }
+
   setPaused(paused: boolean) {
     if (paused === this.paused) return;
     this.paused = paused;
@@ -222,6 +237,7 @@ export class CourtEngine {
     this.swish = 0;
     this.history = [];
     this.agentRan = false;
+    this.setLoop(NO_LOOP);
     this.readyBall();
     this.syncAgent();
     this.render();
@@ -257,7 +273,7 @@ export class CourtEngine {
     }
     if (!this.history.length) this.events.clearNotes();
     const next = nextShot(this.history);
-    this.events.note(next.note);
+    this.events.note(next.note, false, spoken(next.shot));
     this.plan = next.plan;
     this.runShots = 1;
     this.windUp(next.shot);
@@ -295,7 +311,18 @@ export class CourtEngine {
     this.aim = { angleDeg: Math.round(shot.angleDeg), power: Math.round(shot.power * 100) / 100 };
   }
 
+  private setLoop(change: Partial<Loop>) {
+    this.loop = { ...this.loop, ...change };
+    this.events.loop(this.loop);
+  }
+
+  /** Light a step, once, while the agent has the ball. */
+  private at(step: Step, change: Partial<Loop> = {}) {
+    if (this.loop.step !== step) this.setLoop({ step, ...change });
+  }
+
   private syncAgent() {
+    if (!this.agentOn && !this.handover && this.loop.step) this.setLoop({ step: null });
     this.events.agent(this.agentOn ? 'running' : this.agentRan && this.history.length && this.phase !== 'made' ? 'back' : 'fresh');
   }
 
@@ -424,6 +451,7 @@ export class CourtEngine {
     this.shot = shot;
     this.phase = 'winding';
     this.clock = 0;
+    this.at('plan', { plan: shot });
     this.start();
   }
 
@@ -436,6 +464,7 @@ export class CourtEngine {
     this.announced = false;
     this.called = false;
     this.tracing = [];
+    if (this.shotBy === 'agent') this.at('shoot', { outcome: null, change: null });
     this.story = {
       tookOver: this.tookOver,
       handedBack: this.handedBack,
@@ -494,8 +523,13 @@ export class CourtEngine {
 
   /** Count the shot and shout about it, as soon as it cannot turn out any other way. */
   private callResult(outcome: Outcome) {
-    if (this.shotBy === 'user') this.visit = tally(this.visit, outcome.made);
-    const shout = resultCallout({ by: this.shotBy, outcome, visit: this.visit, ...this.story });
+    const { goal } = this;
+    if (this.shotBy === 'user') {
+      this.visit = tally(this.visit, outcome.made);
+      if (goal && this.visit.streak > goal) this.goal = null;
+      this.events.streak(this.visit.streak);
+    }
+    const shout = resultCallout({ by: this.shotBy, outcome, visit: this.visit, goal, ...this.story });
     if (shout) this.callOut(shout);
   }
 
@@ -598,6 +632,9 @@ export class CourtEngine {
         this.settle(outcome);
       }
       if (ball.done) this.clock += DT;
+      if (this.agentOn && this.shotBy === 'agent' && this.phase === 'flight' && ball.done && !ball.made && this.clock > LOOK_TIME) {
+        this.at('adjust', { change: { from: this.shot!, to: nextShot(this.history).shot } });
+      }
 
       // The card turns once the callout for the basket has been read.
       if (this.phase === 'flight' && ball.made && this.clock > (this.callout ? MAKE_BY : 0.65)) {
@@ -628,6 +665,7 @@ export class CourtEngine {
     if (agents) {
       this.trace = this.tracing;
       this.mark = made ? null : missBy;
+      this.at('measure', { outcome, marks: [...this.loop.marks, { n: number, outcome }] });
     }
 
     if (made) {
@@ -639,7 +677,7 @@ export class CourtEngine {
       } else {
         const next = nextShot(this.history);
         this.plan = next.plan;
-        this.events.note(next.note);
+        this.events.note(next.note, false, spoken(next.shot));
       }
     } else if (agents) {
       // Taken over while this one was in the air.

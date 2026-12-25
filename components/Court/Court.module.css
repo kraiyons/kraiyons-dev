@@ -96,17 +96,77 @@
   }
 }
 
+/* As tall as the button beside it. */
+.score {
+  position: relative;
+  flex: 1 1 14rem;
+  display: flex;
+  align-items: center;
+  gap: 0 var(--space-s);
+  min-height: 2.75rem;
+  font-size: var(--text-s);
+  line-height: 1.4;
+}
+
+.hinted {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.score p {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+
+.share {
+  flex: none;
+  min-height: 2.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+
+.share:hover {
+  text-decoration-thickness: 0.16em;
+}
+
+.link {
+  flex: 1 1 8rem;
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0 0.35em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--line);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* On its own line on phones, where it must not change height when the score takes its place. */
+@media (max-width: 30rem) {
+  .hint {
+    min-height: 2.75rem;
+  }
+}
+
 .notes {
+  position: relative;
   display: grid;
   gap: var(--space-xs);
 }
 
-/* Height is reserved for three lines so nothing below jumps. */
+/* Height is reserved for two lines so nothing below jumps. */
 .list {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  height: 4.5em;
+  position: relative;
+  height: 3em;
   overflow: hidden;
   font-size: var(--text-s);
   line-height: 1.5;
@@ -120,4 +180,12 @@
   color: var(--quiet);
   font-size: var(--text-s);
   line-height: 1.4;
+}
+
+/* Until there is a note, in the place of the first. */
+.notes > .how {
+  position: absolute;
+  bottom: 0;
+  height: 3em;
+  line-height: 1.5;
 }

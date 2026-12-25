@@ -1,12 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
 
 import { CourtEngine } from './engine.ts';
 import type { AgentState, ShownCallout } from './engine.ts';
 import type { Court3D } from './court3d.ts';
+import { site } from '../../lib/content';
 import { CALLOUTS } from '../../lib/game/callouts.ts';
+import { NO_LOOP } from '../../lib/game/loop.ts';
+import type { Loop as LoopState } from '../../lib/game/loop.ts';
+import { goalFrom, keepBest, readBest, watchBest } from '../../lib/game/streak.ts';
 import { useLive } from '../Board/useLive';
 import Callout from './Callout.tsx';
+import Loop from './Loop.tsx';
+import Score from './Score.tsx';
 import { pull } from './pull.ts';
 import styles from './Court.module.css';
 
@@ -27,7 +33,10 @@ export type CourtParts = {
   reset: () => void;
 };
 
-type Note = { id: number; text: string; passing: boolean };
+const never = () => () => {};
+const goalHere = () => goalFrom(window.location.search);
+
+type Note = { id: number; text: string; passing: boolean; aside: string };
 
 export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
   const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
@@ -37,6 +46,12 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
   const noteId = useRef(0);
   const [notes, setNotes] = useState<Note[]>([]);
   const [agent, setAgent] = useState<AgentState>('fresh');
+  const [loop, setLoop] = useState<LoopState>(NO_LOOP);
+  /** Baskets in a row: now, and the most since the page opened. */
+  const [run, setRun] = useState({ streak: 0, top: 0 });
+  // Only the browser knows these, so the page is built without them.
+  const goal = useSyncExternalStore(never, goalHere, () => null);
+  const stored = useSyncExternalStore(watchBest, readBest, () => 0);
   const [aim, setAim] = useState('');
   const [callout, setCallout] = useState<ShownCallout | null>(null);
   const [engine, setEngine] = useState<CourtEngine | null>(null);
@@ -50,12 +65,14 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
     // Built in an effect so the callbacks can read refs.
     setEngine(
       new CourtEngine({
-        note: (text, passing = false) => {
+        note: (text, passing = false, aside = '') => {
           const id = ++noteId.current;
-          setNotes((all) => [...all.filter((note) => !note.passing).slice(-2), { id, text, passing }]);
+          setNotes((all) => [...all.filter((note) => !note.passing).slice(-2), { id, text, passing, aside }]);
         },
         clearNotes: () => setNotes([]),
         agent: setAgent,
+        loop: setLoop,
+        streak: (streak) => setRun((was) => ({ streak, top: Math.max(was.top, streak) })),
         announce: setAim,
         callout: setCallout,
         make: () => makeRef.current(),
@@ -63,6 +80,14 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
       }),
     );
   }, [onBusy]);
+
+  useEffect(() => {
+    engine?.setGoal(goal);
+  }, [engine, goal]);
+
+  useEffect(() => {
+    if (run.top > readBest()) keepBest(run.top);
+  }, [run.top]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -148,20 +173,20 @@ export function useCourt({ onMake, paused, onBusy }: CourtOptions): CourtParts {
       <button type="button" className={styles.button} disabled={paused} onClick={() => engine?.toggleAgent()}>
         {agent === 'running' ? 'Take over' : agent === 'back' ? 'Hand it back' : 'Let the agent shoot'}
       </button>
-      <p className={styles.hint}>
-        Pull back anywhere on the court and let go.<span className={styles.keys}> Or use the arrow keys and space.</span>
-      </p>
+      <Score streak={run.streak} best={Math.max(run.top, stored)} goal={goal} beaten={goal !== null && run.top > goal} />
     </div>
   );
 
   const notesElement = (
     <div className={styles.notes}>
-      <p className={styles.how}>
-        The agent is a small feedback loop running in your browser: shoot, measure the miss, adjust.
-      </p>
+      <Loop loop={loop} />
+      {!notes.length && <p className={styles.how}>{site.court.how}</p>}
       <ul ref={listRef} className={styles.list} aria-live="polite" aria-label="What happened with each shot">
         {notes.map((note) => (
-          <li key={note.id}>{note.text}</li>
+          <li key={note.id}>
+            {note.text}
+            {note.aside && <span className={styles.hidden}> {note.aside}</span>}
+          </li>
         ))}
       </ul>
     </div>

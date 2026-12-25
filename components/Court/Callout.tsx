@@ -229,6 +229,21 @@ const LOOKS: Record<CalloutId, Look> = {
     ),
     front: <g>{flames([84, 54, 72, 46, 62, 48, 70, 58, 88], 478, 62, 0, 600)}</g>,
   },
+  'streak-beaten': {
+    lines: [
+      { text: 'STREAK', x: [48, 414], y: [322, 306], h: [70, 82] },
+      { text: 'BEATEN', x: [44, 552], y: [434, 416], h: [90, 108] },
+    ],
+    fill: 'orange',
+    move: 'slam',
+    kana: { at: [[462, 308], [508, 290], [552, 270]], size: 58, tilt: -6, white: true },
+    back: (
+      <>
+        <Focus seed={57} />
+        <path className={styles.starWhite} d={burst(300, 350, 350, 142, 19, 23, 0.72)} />
+      </>
+    ),
+  },
   'lucky-13': {
     lines: [
       { text: 'LUCKY', x: [44, 334], y: [322, 312], h: [64, 72] },

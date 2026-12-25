@@ -1,4 +1,5 @@
 // The single source of copy for the site.
+import type { Step } from './game/loop';
 
 export interface Link {
   label: string;
@@ -34,6 +35,16 @@ export interface SiteContent {
   cardBacks: CardBack[];
   /** Notes written on the board in marker. */
   notes: { about: string; next: string; contact: string };
+  /** Under the card. */
+  court: {
+    hint: string;
+    keys: string;
+    how: string;
+    steps: Record<Step, string>;
+    line: { short: string; rim: string; long: string };
+    share: string;
+    copied: string;
+  };
   about: { id: string; title: string; paragraphs: string[] };
   services: { id: string; title: string; intro: string; items: Service[] };
   work: {
@@ -106,6 +117,15 @@ export const site: SiteContent = {
     about: '13, one on one',
     next: 'fill every lane',
     contact: 'wide open',
+  },
+  court: {
+    hint: 'Pull back anywhere on the court and let go.',
+    keys: 'Or use the arrow keys and space.',
+    how: 'The agent is a small feedback loop running in your browser: shoot, measure the miss, adjust.',
+    steps: { plan: 'Plan', shoot: 'Shoot', measure: 'Measure', adjust: 'Adjust' },
+    line: { short: 'short', rim: 'rim', long: 'long' },
+    share: 'Share my streak',
+    copied: 'Link copied',
   },
   about: {
     id: 'about',

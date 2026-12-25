@@ -198,6 +198,8 @@
 
 .text {
   max-width: 26ch;
+  /* Three lines, so that the card is as tall whichever side comes up. */
+  min-height: 4.05em;
   font-size: clamp(1.0625rem, 4.2cqi, 1.75rem);
   font-weight: 500;
   line-height: 1.35;
